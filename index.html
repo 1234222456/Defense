@@ -1670,8 +1670,9 @@ function muzzleFx(u,from){ // 포구 섬광 + 앞으로 밀려나는 포연 · �
   if(d.missile){fxBox(from,.8,0xffd27a,.12,0,{add:1});puff(from,1.2,0x9a958a,1.2,1);flash(from);return;}
   if(d.wpn==='bullet'){if(fx.length<450&&Math.random()<.6)fxBox(from,.3,0xffe7a0,.05,0,{add:1,op:1,g0:.8});return;}
   const yaw=u.yaw+(u.rig?0:u.tur.rotation.y),fw=new V3(Math.sin(yaw),0,Math.cos(yaw));
-  const P=pwr(u);fxBox(from,1.3*P,0xfff0c0,.08,0,{add:1,op:1,g0:.7});fxBox(from.clone().addScaledVector(fw,.9*P),.9*P,u.ev&&u.team==='ally'?0x9fe0ff:0xffb040,.14,0,{add:1}); // 레벨이 높을수록 포구 섬광도 큼
-  for(let i=0;i<3;i++)fxBox(from.clone().addScaledVector(fw,.5+i*.7),rnd(.9,1.5),0xb0aa9e,rnd(1.2,2),.6,{c1:0xd8d2c4,op:.55,fl:fw.clone().multiplyScalar(rnd(1.5,3.5)).add(new V3(rnd(-.4,.4),0,rnd(-.4,.4)))});
+  const P=pwr(u),me=u===fps||(CMDR&&CMDR.riding&&u===CMDR.mount),k=me?.5:1; // 내가 모는 차량은 포연·섬광을 작고 옅게 (줌 시야 가림 방지)
+  fxBox(from,1.3*P*k,0xfff0c0,.08,0,{add:1,op:1,g0:.7});fxBox(from.clone().addScaledVector(fw,.9*P),.9*P*k,u.ev&&u.team==='ally'?0x9fe0ff:0xffb040,.14,0,{add:1});
+  for(let i=0;i<3;i++)fxBox(from.clone().addScaledVector(fw,(.5+i*.7)*(me?1.6:1)),rnd(.9,1.5)*k,0xb0aa9e,rnd(1.2,2)*(me?.6:1),.6,{c1:0xd8d2c4,op:me?.2:.55,fl:fw.clone().multiplyScalar(rnd(1.5,3.5)).add(new V3(rnd(-.4,.4),0,rnd(-.4,.4)))});
   if(!d.static&&d.cls==='armor'){shock(new V3(from.x,0,from.z),1.3);for(let i=0;i<3;i++)puff(new V3(u.pos.x+rnd(-2,2),.3,u.pos.z+rnd(-2,2)),rnd(1.2,2),0xa89878,1.3,.6);}
   flash(from);
 }
