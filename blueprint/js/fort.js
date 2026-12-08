@@ -37,6 +37,9 @@ function paint(lv,br,cus){br=brOf(lv,br);const key=keyOf(lv,br,cus);let R=cache.
   const top=dx=>br==='magic'&&lv>=3?1.7+(GW-Math.abs(dx))*1.05+.25*Math.sqrt(Math.max(0,1-(dx/GW)**2)):br==='magic'||lv<=2?2.6:lv===5?2.8:3.0;
   const zr=Math.floor(A/CS+NZ/2+1e-6),doorSet=new Set();
   for(let x=0;x<NX;x++){const wx=cx2w(x);if(Math.abs(wx)>=GW)continue;for(let y=0;(y+.5)*CS<top(wx);y++)doorSet.add(ci(x,y,zr));}
+  // 벽이 여러 겹이면 문 줄 앞뒤의 벽 칸도 문으로 (안 그러면 열어도 안쪽 벽이 막음)
+  for(let z=0;z<NZ;z++){if(z===zr)continue;const wz=cx2w(z);if(wz<A-1.3||wz>A+1.5)continue;
+    for(let x=0;x<NX;x++){const wx=cx2w(x);if(Math.abs(wx)>=GW)continue;for(let y=0;(y+.5)*CS<top(wx);y++){const i=ci(x,y,z),arr=tp.get(i);if(arr&&arr.reduce((n,v)=>n+(v?1:0),0)>=8)doorSet.add(i);}}}
   const best=arr=>{const cm={wood:0,stone:0,iron:0};let n=0;if(arr)for(let q=0;q<216;q++){const v=arr[q];if(v){n++;cm[CAT[(v-1)>>2]]++;}}return [n,cm.iron>cm.stone&&cm.iron>cm.wood?'iron':cm.wood>cm.stone?'wood':'stone'];};
   const solid=[],deco=[],door=[],core=[],T=new Map();
   for(const [i,arr] of tp){const x=i%NX,z=Math.floor(i/NX)%NZ,y=Math.floor(i/(NX*NZ));if(isCore(x,y,z)||doorSet.has(i))continue;
