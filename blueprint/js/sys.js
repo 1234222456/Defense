@@ -30,11 +30,11 @@ function refreshBuild(){const on=BUILD.on;$('build').style.display=on?'':'none';
   [...$('bList').querySelectorAll('[data-i]')].forEach(b=>b.onpointerdown=e=>{e.stopPropagation();BUILD.sel=+b.dataset.i;BUILD.tool='place';refreshBuild();});$('bRemove').onpointerdown=e=>{e.stopPropagation();BUILD.tool=BUILD.tool==='remove'?'place':'remove';refreshBuild();};}
 let hudAcc=0,lastTier=1;
 function hud(dt){hudAcc+=dt;if(hudAcc<.1)return;const hdt=hudAcc;hudAcc=0;const w=G.weapons[G.cur];
-  $('wave').textContent=G.phase==='build'?`${G.wave}웨이브 준비 · ${Math.ceil(G.timer)}초`:G.phase==='raid'?`${G.wave}웨이브 레이드 · 남은 적 ${EN.filter(e=>!e.dead).length+GM.spawnQ.length}`:G.phase==='settle'?'정산':'';
+  $('wave').textContent=G.phase==='build'?`${G.wave}웨이브 준비 · ${Math.ceil(G.timer)}초`:G.phase==='raid'?`${G.wave}웨이브 레이드 · 남은 적 ${EN.filter(e=>!e.dead&&!e.guard).length+GM.spawnQ.length}`:G.phase==='settle'?'정산':'';
   $('coreF').style.width=clamp(G.core.hp/G.core.max,0,1)*100+'%';$('coreT').textContent=`코어 ${Math.max(0,Math.round(G.core.hp))} / ${G.core.max}`;$('coreBar').classList.toggle('hit',coreHitT>0);
   {const A=125.7,h=clamp(pl.hp/pl.max,0,1)*A,m=clamp(pl.mana/pl.manaMax,0,1)*A;$('hpA').style.strokeDasharray=h.toFixed(1)+' 283';$('mnA').style.strokeDasharray=m.toFixed(1)+' 283';}
   if(TOUCH){/* 상황에 따라 바뀌는 상호작용 버튼 (문 · 편의시설 · 수리) + 건설 중엔 사격=설치 · 조준=회전 */
-    const bu=$('bUse');let lab='수리',ic='✚',hot=false;if(GM.doorNear()){lab=GM.DOOR.open?'문 닫기':'문 열기';ic='◫';hot=true;}else if(window.FORT&&FORT.near){lab=FORT.near;ic='◆';hot=true;}
+    const bu=$('bUse');let lab='수리',ic='✚',hot=false;const ch=GM.chan,nn=GM.nestNear();if(ch){lab='여는 중 '+Math.floor(ch.t/ch.need*100)+'%';ic='◈';hot=true;}else if(nn){const ok=G.phase==='raid';lab=ok?'상자 열기':'레이드 때 열기';ic='◈';hot=ok;}else if(GM.doorNear()){lab=GM.DOOR.open?'문 닫기':'문 열기';ic='◫';hot=true;}else if(window.FORT&&FORT.near){lab=FORT.near;ic='◆';hot=true;}
     const set=(el,i,t)=>{const k=i+t;if(el._k!==k){el._k=k;el.innerHTML='<i>'+i+'</i>'+t;}};set(bu,ic,lab);bu.classList.toggle('hot',hot);
     const bo=BUILD.on,rm=BUILD.tool==='remove';set($('bFire'),bo?(rm?'✖':'▦'):'✹',bo?(rm?'철거':'설치'):'사격');set($('bFireL'),bo?(rm?'✖':'▦'):'✹',bo?(rm?'철거':'설치'):'사격');set($('bAds'),bo?'⟳':'◎',bo?'회전':'조준');}
   {const el=$('amb'),A=G.amb;if(A&&A.t>0&&G.phase==='raid'){A.t-=hdt;const a=Math.atan2(A.x-pl.p.x,A.z-pl.p.z)-pl.yaw+Math.PI;el.style.transform=`rotate(${-a}rad)`;el.style.opacity=1;$('ambT').textContent='기습 '+A.k;}else el.style.opacity=0;}
@@ -138,7 +138,7 @@ addEventListener('keydown',e=>{GM.keys[e.code]=true;if(e.code==='Space'||e.code=
   if(e.code==='Tab'){toggleBench();return;}if(Bench.isOpen()||G.pause)return;
   if(e.code==='Escape'){openPause();return;}
   if(e.code==='KeyB')toggleBuild();if(e.code==='KeyX'&&BUILD.on){BUILD.tool=BUILD.tool==='remove'?'place':'remove';refreshBuild();}
-  if(e.code==='KeyR'){if(BUILD.on){BUILD.rot=(BUILD.rot+1)%4;}else GM.reload();}if(e.code==='KeyQ')useUlt();if(e.code==='KeyE'&&!GM.useDoor()&&!(window.FORT&&FORT.use()))GM.doRepair();if(e.code==='KeyV'){pl.tp=!pl.tp;toast(pl.tp?'3인칭 — 자동 사격 (피해 −40% · 명중 ↓)':'1인칭');}
+  if(e.code==='KeyR'){if(BUILD.on){BUILD.rot=(BUILD.rot+1)%4;}else GM.reload();}if(e.code==='KeyQ')useUlt();if(e.code==='KeyE'&&!GM.useNest()&&!GM.useDoor()&&!(window.FORT&&FORT.use()))GM.doRepair();if(e.code==='KeyV'){pl.tp=!pl.tp;toast(pl.tp?'3인칭 — 자동 사격 (피해 −40% · 명중 ↓)':'1인칭');}
   if(e.code==='KeyF'){pl.elem=(pl.elem+1)%3;toast('원소: '+GM.ELEMS[pl.elem].n);}if(e.code==='KeyG'||e.code==='Enter')GM.beginRaid();
   if(e.key>='1'&&e.key<='4'){const i=+e.key-1;if(BUILD.on){BUILD.sel=Math.min(i,GM.buildItems().length-1);refreshBuild();}else if(G.weapons[i])GM.equip(i);}});
 addEventListener('keyup',e=>{GM.keys[e.code]=false;});addEventListener('blur',()=>{for(const k in GM.keys)GM.keys[k]=false;GM.mL=GM.mR=false;});
@@ -153,7 +153,7 @@ if(TOUCH){const tc=$('tc'),sb=$('stkB'),sk=$('stkK');
   btn('bFire',el=>{if(BUILD.on){BUILD.tool==='remove'?GM.doRemove(BUILD.hit):GM.doPlace();return;}GM.mL=true;el.classList.add('on');},el=>{GM.mL=false;el.classList.remove('on');},look);
   {const fd=el=>{if(BUILD.on){BUILD.tool==='remove'?GM.doRemove(BUILD.hit):GM.doPlace();return;}GM.mL=true;el.classList.add('on');},fu=el=>{GM.mL=false;el.classList.remove('on');};btn('bFireL',fd,fu,look);}
   btn('bAds',el=>{if(BUILD.on){BUILD.rot=(BUILD.rot+1)%4;return;}GM.adsT=!GM.adsT;el.classList.toggle('on',GM.adsT);});btn('bJmp',()=>{GM.jumpQ=true;});btn('bRel',()=>GM.reload());btn('bUlt',()=>useUlt());
-  btn('bBuild',()=>toggleBuild());btn('bBench',()=>toggleBench());btn('bUse',()=>{if(!GM.useDoor()&&!(window.FORT&&FORT.use()))GM.doRepair();});btn('bElem',()=>{if(BUILD.on){BUILD.tool=BUILD.tool==='remove'?'place':'remove';refreshBuild();return;}pl.elem=(pl.elem+1)%3;toast('원소: '+GM.ELEMS[pl.elem].n);});
+  btn('bBuild',()=>toggleBuild());btn('bBench',()=>toggleBench());btn('bUse',()=>{if(!GM.useNest()&&!GM.useDoor()&&!(window.FORT&&FORT.use()))GM.doRepair();});btn('bElem',()=>{if(BUILD.on){BUILD.tool=BUILD.tool==='remove'?'place':'remove';refreshBuild();return;}pl.elem=(pl.elem+1)%3;toast('원소: '+GM.ELEMS[pl.elem].n);});
   btn('bPause',()=>openPause());btn('bCrouch',el=>{GM.keys.KeyC=!GM.keys.KeyC;el.classList.toggle('on',GM.keys.KeyC);});btn('bTp',el=>{pl.tp=!pl.tp;el.classList.toggle('on',pl.tp);toast(pl.tp?'3인칭 — 자동 사격 (피해 −40% · 명중 ↓)':'1인칭');});}
 /* ---------- 작업대 연결: 제작 → 무기 장착 / 건물 목록 · 성향 +1 · 경험치 ---------- */
 const SI={body:0,muzzle:1,ammo:2,sight:3};
@@ -237,7 +237,7 @@ function update(dt){G.time+=dt;
   const wc=!!K.KeyC&&!bo&&pl.down<=0,stuck=!wc&&pl.crouch>0&&GM.hitP(pl.p,1.62);pl.crouch=wc||stuck?Math.min(1,pl.crouch+dt*8):Math.max(0,pl.crouch-dt*6);pl.hgt=1.62-.62*pl.crouch;pl.eye=1.55-.6*pl.crouch;
   const ads=(GM.mR||GM.adsT)&&!BUILD.on&&!pl.tp,run=(K.ShiftLeft||(stick.id!=null&&-stick.y>.92))&&iz>0&&pl.ads<.3&&pl.crouch<.3,spd=(1-.45*pl.crouch)*(pl.ads>.5&&!(G.weapons[G.cur]||{base:{}}).base.adsFree?2.2:run?5.8:3.8)*(1-((G.weapons[G.cur]||{base:{}}).base.slowMove||0))*(stick.id!=null?Math.min(1,Math.hypot(ix,iz)):1);
   let wx=f[0]*iz+r[0]*ix,wz=f[1]*iz+r[1]*ix;const Ln=Math.hypot(wx,wz);if(Ln){wx=wx/Ln*spd;wz=wz/Ln*spd;}const k=pl.gr?12:2.5;pl.vel.x+=(wx-pl.vel.x)*Math.min(1,k*dt);pl.vel.z+=(wz-pl.vel.z)*Math.min(1,k*dt);
-  if((K.Space||GM.jumpQ)&&pl.gr&&!bo)pl.vy=5.2;GM.jumpQ=false;pl.vy-=16*dt;GM.moveP(pl.vel.x*dt,pl.vy*dt,pl.vel.z*dt);{const nd=GM.doorNear();if(nd&&!doorWas)toast((GM.DOOR.open?'문 닫기':'문 열기')+(TOUCH?' — 오른쪽 빛나는 버튼':' — E'));doorWas=nd;}
+  if((K.Space||GM.jumpQ)&&pl.gr&&!bo)pl.vy=5.2;GM.jumpQ=false;pl.vy-=16*dt;GM.moveP(pl.vel.x*dt,pl.vy*dt,pl.vel.z*dt);{const nd=GM.doorNear();if(nd&&!doorWas)toast((GM.DOOR.open?'문 닫기':'문 열기')+(TOUCH?' — 오른쪽 빛나는 버튼':' — E'));doorWas=nd;}{const nn=GM.nestNear();if(nn&&nn!==nestWas&&!GM.chan)toast(G.phase==='raid'?GM.NT[nn.k].n+' — '+(TOUCH?'빛나는 버튼':'E')+'로 열기 ('+GM.NT[nn.k].need+'초, 경비 주의)':GM.NT[nn.k].n+' — 레이드 중에만 열 수 있어요 (지금은 경비도 무적)');nestWas=nn;if(GM.chan&&!TOUCH)toast('상자 여는 중 '+Math.floor(GM.chan.t/GM.chan.need*100)+'%');}
   if(GM.freeLook&&inGame()&&!TOUCH){const ee=GM.mx/innerWidth;if(ee<.05)pl.yaw+=dt*1.6;else if(ee>.95)pl.yaw-=dt*1.6;}
   pl.bob+=pl.gr?Math.hypot(pl.vel.x,pl.vel.z)*dt*1.8:0;pl.bloom=Math.max(0,pl.bloom-dt*(GM.mL?.04:.12));pl.ads=ads&&!run?Math.min(1,pl.ads+dt*7):Math.max(0,pl.ads-dt*8);
   pl.hurtT+=dt;if(pl.hurtT>7&&pl.down<=0)pl.hp=Math.min(pl.max,pl.hp+Math.min(12,2+(pl.hurtT-7)*3)*dt);pl.mana=Math.min(pl.manaMax,pl.mana+22*dt);
@@ -249,7 +249,7 @@ function update(dt){G.time+=dt;
   if(w&&w.id==='rotary'){pl.spin=trig?Math.min(1,pl.spin+dt/w.base.spin):Math.max(0,pl.spin-dt);if(GM.VM)for(const s of GM.VM.spins)s.spd=3.2+pl.spin*30;}
   pl.cd-=dt;if(trig&&pl.cd<=0&&(!w||w.id!=='rotary'||pl.spin>=1))GM.fire();
   for(const e of EN)if(!e.dead)GM.thinkE(e,dt);for(let i=EN.length;i--;)if(EN[i].dead)EN.splice(i,1);
-  GM.updProj(dt);GM.updTurrets(dt);window.FORT&&FORT.tick(dt);GM.updZones(dt);GM.updPicks(dt);GM.updFx(dt);updUlt(dt);GM.updGhost();
+  GM.updNests(dt);GM.updProj(dt);GM.updTurrets(dt);window.FORT&&FORT.tick(dt);GM.updZones(dt);GM.updPicks(dt);GM.updFx(dt);updUlt(dt);GM.updGhost();
   // 구조물 특수: 용암 옆 나무는 탐 · 재생 · 살아있는 성벽 · 증식 씨앗 (초당 한 번 훑기)
   supT+=dt;if(supT>1){supT=0;cellTick();}
   W.updDebris(dt);
@@ -268,7 +268,7 @@ function render(dt){R.info.reset();const sh=GM.shake;let ox=0,oy=0;if(sh.t>0){sh
   if(GM.flT>0){GM.flT-=dt;GM.flash.visible=GM.flT>0&&!pl.tp;Feel.flashPos(GM.flash.position);}
   R.autoClear=true;R.render(S,cam);R.autoClear=false;R.clearDepth();R.render(VS_,vmCam);R.autoClear=true;
   $('xh').style.opacity=pl.ads>.6||(!GM.vmG.visible&&!pl.tp)?0:1;$('xh').classList.toggle('build',BUILD.on);}
-let camFix=null,doorWas=false,PB=null;
+let camFix=null,doorWas=false,nestWas=null,PB=null;
 // 3인칭: 어깨 너머 카메라(벽에 막히면 당김) + 내 몸(무기 등급 따라 1→5 성장)
 function tpCam(){const t=GM.heroTier();
   if(pl.tp&&(!PB||PB.t!==t)){if(PB)VX.free(PB.o);PB={o:VX.char('hero',t),t};S.add(PB.o.root);}
