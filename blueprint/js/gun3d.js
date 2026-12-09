@@ -179,5 +179,9 @@ function buildGun(ids,g,heat){const hs=heat>=.7?2:heat>=.3?1:0,key=[ids.body,ids
  for(let i=0;i+17<pa.length;i+=18){let x=0,y=0,z=0;for(let j=0;j<18;j+=3){x+=pa[i+j];y+=pa[i+j+1];z+=pa[i+j+2];}cells.push(x/6,y/6,z/6,ca[i],ca[i+1],ca[i+2]);}
  const out={geo:r.geo,size:sz,ctr,tip,cells,tris:r.tris,vox:r.vox,c,S:{mx:S.mx,my:S.my,blen:S.blen,wlen:B.wlen}};if(cache.size>24){const k0=cache.keys().next().value;cache.get(k0).geo.dispose();cache.delete(k0);}cache.set(key,out);return out;}
 
-window.GUN3D={buildGun,FIN,BODY,WRES};
+// 파츠 하나만 (작업대 그림): 소총 몸통이 정하는 자리(S)만 빌려서 그 파츠만 칠함
+function buildPart(id,slot,g){const B=BODY.rifle,c=B.wlen/WRES[g],F=FIN[g],S=B.f(Painter(g,c),F,g),P=Painter(g,c);
+ if(slot==='muzzle'&&BARREL[id])BARREL[id](P,S,F,g,null);else if(slot==='ammo'&&MAG[id])buildMag(P,S,F,g,id);else if(slot==='sight'&&SIGHT[id])SIGHT[id](P,S,F,g);
+ if(!P.M.size)return null;return {geo:mesh(P.M,g,c).geo};}
+window.GUN3D={buildGun,buildPart,FIN,BODY,WRES};
 })();
