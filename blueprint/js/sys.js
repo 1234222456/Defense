@@ -70,7 +70,7 @@ function applyCard(p){const c=p.c;if(p.kind==='evo'){G.evos[c.id]=1;G.meta.codex
   if(c.id==='supply'){const id=randPart(),g=waveGrade();G.bpItems.push({id,g,stage:'done'});toast(`완성 도면: ${D.GRADE[g].n} ${D.PI[id].n}`);}
   if(c.id==='legbp'){const id=randPart();G.bpBlank.add(id+'@4');toast('전설 빈 도면: '+D.PI[id].n+' (무제한)');}if(c.id==='magitech'){G.bpItems.push({id:'railtur',g:1,stage:'done'});toast('완성 도면: 마도포');}}
 function randPart(slot){const g=GM.leanCount('gun'),m=GM.leanCount('magic'),line=Math.random()<(g+5)/(g+m+10)?'gun':'magic',pool=D.PARTS.filter(p=>p.line===line&&(!slot||p.slot===slot));return pool[Math.floor(Math.random()*pool.length)].id;}
-function waveGrade(){const w=G.wave,r=Math.random();return w>=15?(r<.35?4:3):w>=10?(r<.3?3:2):w>=5?(r<.3?2:1):1;}
+function waveGrade(){const w=D.waveP(G.wave),r=Math.random();return w>=15?(r<.35?4:3):w>=10?(r<.3?3:2):w>=5?(r<.3?2:1):1;}
 function giveLegItem(){const id=randPart();G.bpItems.push({id,g:4,stage:'part'});toast('전설 미완 도면: '+D.PI[id].n);}
 function giveMythic(){const V=G.meta.vault,g=GM.leanCount('gun'),m=GM.leanCount('magic');const sets=D.SETS.map(st=>({st,free:st.parts.filter(id=>!V.some(v=>v.set===st.id&&v.id===id))})).filter(x=>x.free.length);if(!sets.length)return '';
   const w=x=>{const l=D.PI[x.st.parts[0]].line;return (l==='gun'?g:m)+3+Math.random()*4;};sets.sort((a,b)=>w(b)-w(a));const pk=sets[0],id=pk.free[Math.floor(Math.random()*pk.free.length)];V.push({id,set:pk.st.id});saveMeta();
@@ -226,7 +226,7 @@ let last=performance.now(),fc=0,ft=0,lowT=0,fpsNow=60,supT=0,navT=0;
 function update(dt){G.time+=dt;
   if(G.phase==='build'){if(!Bench.isOpen())G.timer-=dt;else Bench.setTimer(`⏸ 빌드 타이머 정지 · ${Math.ceil(G.timer)}초`);if(G.timer<=0)GM.beginRaid();}
   else if(G.phase==='raid'){GM.updRaid(dt);}
-  else if(G.phase==='settle'){G.timer-=dt;if(G.timer<=0){if(G.wave>=20&&G.stats.bossKills>0){gameOver(true);return;}G.wave++;window.FORT&&FORT.onWave(G.wave);GM.beginBuild();banner(G.wave+'웨이브 준비 — 45초','#ffc040');}}
+  else if(G.phase==='settle'){G.timer-=dt;if(G.timer<=0){if(G.wave>=D.MAXW&&G.stats.bossKills>0){gameOver(true);return;}G.wave++;window.FORT&&FORT.onWave(G.wave);GM.beginBuild();banner(G.wave+'웨이브 준비 — 45초','#ffc040');}}
   if(G.core.hp<=0&&G.phase!=='over'){gameOver(false);return;}
   // 성 안 / 성 밖 (성벽 위는 성 안으로 침)
   {const ins=window.FORT&&FORT.inside?FORT.inside(pl.p.x,pl.p.z,.3):null,o=pl.p.y<1.5&&(ins===null?Math.hypot(pl.p.x,pl.p.z)>14:!ins);

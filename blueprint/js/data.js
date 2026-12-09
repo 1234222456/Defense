@@ -59,7 +59,7 @@ const PIECE_P=[.05,.2,.35,.4],PIECE_COST={1:1,2:2,3:2,4:3},TRAITS=[{id:'thorn',n
 /* ---------- 적 (기획서) ---------- */
 const EN={
  adv:{n:'떠돌이 변이체',hp:60,cost:1,spd:1.7,dmg:8,rate:1.1,model:'riftAdv',note:'물량 · 근접 8',target:'1층'},
- knight:{n:'틈새 기사',hp:400,cost:4,spd:1.25,dmg:14,rate:1.3,model:'riftKnight',front:.3,noKB:1,note:'정면 피해 −70% · 넉백 무시',target:'성문'},
+ knight:{n:'틈새 기사',hp:400,cost:5,spd:1.25,dmg:14,rate:1.3,model:'riftKnight',front:.5,noKB:1,note:'정면 피해 −50% · 넉백 무시',target:'성문'},
  priest:{n:'깨진 후광 사제',hp:150,cost:3,spd:1.3,dmg:5,rate:1.5,model:'riftPriest',heal:30,healR:6,back:1,note:'반경 6m 아군 초당 30 회복',target:'후방'},
  archer:{n:'변이 군인',hp:80,cost:2,spd:1.5,dmg:6,rate:1.6,model:'riftSoldier',range:25,note:'사거리 25m',target:'고층·플레이어'},
  mage:{n:'방독면 술사',hp:120,cost:3,spd:1.3,dmg:10,rate:2.2,model:'riftMage',range:22,ward:4,note:'반경 4m 마법 피해 −50% 결계',target:'고층'},
@@ -74,7 +74,9 @@ const EN={
  rogue:{n:'택배 도적',hp:5000,cost:0,spd:2.6,dmg:28,rate:.8,model:'riftRogue',boss:2,jump:1,note:'벽을 넘어옴'}};
 const THEMES={swarm:{n:'물량',w:{adv:.8,ladder:.2}},order:{n:'기사단',w:{knight:.5,priest:.2,adv:.3}},range:{n:'원거리',w:{archer:.45,mage:.3,priest:.1,adv:.15}},
  siege:{n:'공성',w:{dwarf:.3,ladder:.25,catapult:.3,tower:.15}},mix:{n:'혼합',w:{adv:.25,knight:.15,priest:.1,archer:.15,mage:.1,dwarf:.1,ladder:.1,catapult:.05}}};
-const budget=w=>Math.round(10+6*w+.5*w*w),hpMul=w=>1+.08*(w-1),dirCount=w=>w<=4?1:w<=11?2:3;
+// 50웨이브: 곡선은 20웨이브 기준 그대로, 진행도 q = waveP(w) 로 늘림 (1웨이브 1 → 50웨이브 20)
+const MAXW=50,BOSS_W=25,waveP=w=>1+(w-1)*19/(MAXW-1);
+const budget=w=>{const q=waveP(w);return Math.round(10+6*q+.5*q*q);},hpMul=w=>1+.08*(waveP(w)-1),dirCount=w=>{const q=waveP(w);return q<=4?1:q<=11?2:3;};
 /* ---------- 층 ---------- */
 const FLOORS=[{id:'f1',n:'1층',y0:-1,y1:3,eff:'거치 무기 반동 −40% · 대포 정확도 +20% · 함정 연계'},{id:'mid',n:'중층',y0:3,y1:9,eff:'근접 적이 못 닿음 (사다리 제외) · 사거리 +10%'},{id:'top',n:'고층',y0:9,y1:99,eff:'사거리 +25% · 치명타 +15% · 번개 +20% · 미사일 조준 +30% · 건설비 +50%'}];
 /* ---------- 카드 (r: 0 일반 1 희귀 2 영웅 3 전설) ---------- */
@@ -109,4 +111,4 @@ const META=[{id:'startmat',n:'시작 재료 +50%',cost:60,max:3},{id:'corehp',n:
  {id:'flip',n:'조각 뒤집기',cost:150},{id:'tray',n:'트레이 +1',cost:180},{id:'custom',n:'커스텀 도면 (슬롯 3)',cost:300}];
 const START_BP=['pistol','wand','wall','pillar','floor','stairs'];
 const START_INV={wood:30,stone:20,iron:14,steel:2,copper:2,mana:2,rune:2,wtree:0,alloy:0};
-return {MAT,COMMON,TREE_MATS,SPECIALS,SYM,G,GC,BP,BPI,WPN,SHAPES,PIECE_P,PIECE_COST,TRAITS,EN,THEMES,budget,hpMul,dirCount,FLOORS,CARDS,EVOS,RARITY,CARD_TREE,ULTS,META,START_BP,START_INV};})();
+return {MAT,COMMON,TREE_MATS,SPECIALS,SYM,G,GC,BP,BPI,WPN,SHAPES,PIECE_P,PIECE_COST,TRAITS,EN,THEMES,budget,hpMul,dirCount,MAXW,BOSS_W,waveP,FLOORS,CARDS,EVOS,RARITY,CARD_TREE,ULTS,META,START_BP,START_INV};})();

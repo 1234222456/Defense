@@ -34,8 +34,8 @@ function fortTests(){const G=GM.G,pl=GM.pl;
   {FORT.build(3,'gun',null);G.phase='build';const [x,y,z]=FORT.wallCell();W.hurtCell(x,y,z,1e6);W.hurtCell(x,y+1,z,5);step(3);const d0=digest(),c0=W.CVOX.size;UI.save();const okR=UI.restore();const d1=digest();
     ok(okR&&d0===d1&&G.base.lv===3&&G.base.br==='gun','(e) lv3 save/restore '+d0+' → '+d1);}
   // (f) 4웨이브 정산 → 계열 카드 → 2단계
-  {FORT.build(1,'gun',null);G.wave=4;G.phase='settle';G.timer=0;G.pause=0;UI.update(1/30);const cd=document.getElementById('cards'),shown=cd.style.display==='flex'&&document.getElementById('cTitle').textContent==='기지 증축'&&document.getElementById('cList').children.length===2;
-    cd.style.display='none';G.pause=Math.max(0,G.pause-1);FORT.choose('magic');ok(shown&&G.wave===5&&G.base.lv===2&&G.base.br==='magic'&&!reach(),'(f) wave 4 settle → branch cards → '+G.base.br+' lv'+G.base.lv);}
+  {FORT.build(1,'gun',null);let w2=1;while(FORT.lvOfWave(w2+1)<2)w2++;G.wave=w2;G.phase='settle';G.timer=0;G.pause=0;UI.update(1/30);const cd=document.getElementById('cards'),shown=cd.style.display==='flex'&&document.getElementById('cTitle').textContent==='기지 증축'&&document.getElementById('cList').children.length===2;
+    cd.style.display='none';G.pause=Math.max(0,G.pause-1);FORT.choose('magic');ok(shown&&G.wave===w2+1&&G.base.lv===2&&G.base.br==='magic'&&!reach(),'(f) wave '+w2+' settle → branch cards → '+G.base.br+' lv'+G.base.lv);}
   // (i) 방어시설이 적을 공격
   const hitTest=(lv,br,ids)=>{FORT.build(lv,br,null);G.phase='raid';GM.spawnQ=[];G.core.hp=G.core.max;const res=[];
     for(const id of ids){const d=FORT.defs.find(x=>x.id===id);if(!d){res.push(id+':없음');continue;}const L2=Math.hypot(d.p.x,d.p.z)||1,ex=d.a?d.p.x:d.p.x+d.p.x/L2*(d.r?Math.min(6,d.r*.5):3),ez=d.a?d.p.z:d.p.z+d.p.z/L2*(d.r?Math.min(6,d.r*.5):3);
@@ -122,7 +122,7 @@ function shot(){const n=(HS.match(/shot(\d)/)||[0,'1'])[1];document.body.classLi
   if(n==='4'){UI.showCards(UI.pick3(),'레벨 업! Lv 2',UI.applyCard,true);}                                       // 카드
   if(n==='5'){UI.menu();}                                                                                         // 메뉴
   if(n==='6'){BUILD.on=true;GM.buildItems();BUILD.sel=0;{const s=FORT.spawn();pl.p.set(s[0],s[1],s[2]);}pl.yaw=Math.PI;pl.pitch=-.4;UI.refreshBuild();step(3);} // 건설 모드
-  if(n==='7'){G.lv=6;mkW(1,['rifle','grenade','explo'],3);mkW(2,['staff','chain','bolt'],3);G.wave=10;G.phase='build';G.plan=GM.planWave(10);GM.beginRaid();step(330,1/30);pl.p.set(0,4,6);pl.yaw=Math.PI;pl.pitch=-.2;step(2);}  // 보스 웨이브
+  if(n==='7'){G.lv=6;mkW(1,['rifle','grenade','explo'],3);mkW(2,['staff','chain','bolt'],3);G.wave=D.BOSS_W;G.phase='build';G.plan=GM.planWave(D.BOSS_W);GM.beginRaid();step(330,1/30);pl.p.set(0,4,6);pl.yaw=Math.PI;pl.pitch=-.2;step(2);}  // 보스 웨이브
   if(n==='8'){mkW(1,['lmg','barrel','shock','scope'],5);pl.p.set(0,0,6);step(3);}  // 신화 몸통 + 세트
   L('shot ready',n);}
 addEventListener('load',()=>setTimeout(()=>{if(HS.includes('forttest')){const t0=performance.now();try{startRun();fortTests();}catch(err){L('FAIL exception',err.message,(err.stack||'').split('\n').slice(0,4).join(' | '));}L('done',Math.round(performance.now()-t0)+'ms');}else if(HS.includes('test'))selfTest();else shot();},300));})();

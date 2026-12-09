@@ -144,7 +144,7 @@ function build(lv,br,cus,o){o=o||{};br=brOf(lv,br);const G=window.GM?GM.G:null,t
   return R;}
 function restore(base){if(!base)return false;const R=paint(base.lv,base.br,base.cus);setTpl(R);for(const [i,t] of R.T)if(t.solid?!(CFL[i]&FL.fort):CMAT[i])CVOX.delete(i);doorList(R);torches(R);mkDefs(R);GM.G.base={lv:R.lv,br:R.br,cus:R.cus};addBPs(R.lv,R.br,null);return true;}
 /* ---------- 성장: 4웨이브마다 한 단계 (1+floor((w−1)/4), 최대 5), 2단계로 갈 때 계열 고르기 ---------- */
-const lvOfWave=w=>Math.min(5,1+Math.floor((w-1)/4));
+const lvOfWave=w=>Math.min(5,1+Math.floor((D.waveP(w)-1)/4));
 function onWave(w){const G=GM.G;if(!G.base)return;
   // 웨이브 사이 편의시설 (시안 가정 값)
   const msg=[];

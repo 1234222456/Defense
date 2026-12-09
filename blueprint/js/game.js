@@ -5,7 +5,7 @@ const $=id=>document.getElementById(id),UI=()=>window.UI;
 /* ---------- 판 상태 ---------- */
 const G={phase:'menu',wave:1,timer:0,core:{hp:500,max:500},inv:{},lean:[],lv:1,xp:0,cards:{},evos:{},cardRerolls:1,ult:null,ultG:0,weapons:[null,null,null,null],cur:0,
  bpBlank:new Set(D.START_BP),bpItems:[],legSheets:{},structs:[],stats:{kills:0,perfects:0,bossKills:0,chests:0},meta:null,plan:null,ts:1,pause:0,hitstop:0,hsCool:0,opts:{shake:1,nums:1,fx:1,autofire:0},time:0,won:false};
-const tierOfWave=w=>w<=6?1:w<=13?2:3;
+const tierOfWave=w=>{const q=D.waveP(w);return q<=6?1:q<=13?2:3;};
 const xpNeed=()=>8+6*G.lv;
 const leanCount=t=>G.lean.filter(x=>x===t).length;
 const card=id=>G.cards[id]||0;
@@ -144,7 +144,7 @@ function spawnEnemy(type,dir,elite){const def=D.EN[type],w=G.wave,boss=def.boss,
 function pickTunnelTarget(){const C=[];for(let z=0;z<NZ;z+=1)for(let x=0;x<NX;x+=1){const i=W.ci(x,0,z),m=W.CMAT[i];if(m&&W.CMATS[m]!=='core'){const d=Math.hypot(x-28,z-28);if(d<12)C.push([x,z]);}}return C.length?C[(Math.random()*C.length)|0]:null;}
 const enBox=e=>{const h=e.type==='catapult'?2.2:e.type==='tower'?6.4:e.type==='dwarf'?1.3:1.85,w=e.type==='catapult'?1.1:e.type==='tower'?1:.32;return {h:h*e.sc,w:w*e.sc};};
 function wardNear(e){for(const o of EN)if(!o.dead&&o.type==='mage'&&o!==e&&o.p.distanceTo(e.p)<4)return true;return false;}
-/* 피해: 정면 −70% (기사) · 결계 −50% (마법) · 원소 연계 · 치명타 · 숫자 */
+/* 피해: 정면 −50% (기사) · 결계 −50% (마법) · 원소 연계 · 치명타 · 숫자 */
 function dmgEnemy(e,amt,o){if(e.dead||e.st==='tunnel')return 0;if(e.guard&&G.phase!=='raid'){if(!(e.gTip>G.time)){e.gTip=G.time+1;UI().num(e.p.clone().setY(e.y+2.2),'무적','ice');}return 0;}/* 경비: 준비 시간엔 무적 */o=o||{};let a=amt;const ty=o.type||'phys';
   if(e.markU>G.time)a*=1.1;// 레이저 표식: 받는 피해 +10%
   if(e.def.front&&o.dir&&!o.ignFront){const f=new V3(Math.sin(e.yaw),0,Math.cos(e.yaw)),d=o.dir.clone().setY(0).normalize();if(f.dot(d)<-.5)a*=e.def.front;}
@@ -172,7 +172,7 @@ function updDying(dt){const Qt=new THREE.Quaternion();for(let i=DYING.length;i--
   Qt.setFromAxisAngle(new V3(q.d.z,0,-q.d.x),u*u*1.35);r.quaternion.copy(q.q0).premultiply(Qt);r.position.y=q.y0-u*.25;if(u>=1){shatter(q.e,q.d);DYING.splice(i,1);}}}
 function gainXP(x){G.xp+=x*(1+.1*card('sense'));while(G.xp>=xpNeed()){G.xp-=xpNeed();G.lv++;UI().queueLevel();if(heroTier()!==UI().lastTier){handMat.color.setHex(SLEEVE[heroTier()]);}}}
 /* 재료 드랍: 공용 65% · 트리 35% (성향) — 레이드 끝에 코어로 빨려 들어감 */
-function pickMatType(){const r=Math.random();if(r<.62)return r<.28?'wood':r<.5?'stone':'iron';const g=leanCount('gun'),m=leanCount('magic'),hi=Math.random()<.12+Math.min(.13,G.wave*.01);
+function pickMatType(){const r=Math.random();if(r<.62)return r<.28?'wood':r<.5?'stone':'iron';const g=leanCount('gun'),m=leanCount('magic'),hi=Math.random()<.12+Math.min(.13,D.waveP(G.wave)*.01);
   if(Math.random()<(g+5)/(g+m+10))return hi?(Math.random()<.5?'titan':'tung'):(Math.random()<.55?'steel':'copper');return hi?'starw':(Math.random()<.34?'mana':Math.random()<.5?'rune':'oak');}
 const pickG=new THREE.BoxGeometry(.16,.16,.16);
 function dropMat(p,n){for(let i=0;i<n;i++){const m=pickMatType(),c=new THREE.Color(D.MAT[m].p[2]),mesh=new THREE.Mesh(pickG,new THREE.MeshBasicMaterial({color:c}));mesh.position.copy(p).add(new V3(rnd(-.4,.4),.3,rnd(-.4,.4)));S.add(mesh);PICK.push({kind:'mat',m,mesh,amt:1+(Math.random()<.3?1:0),t:0});}}
@@ -264,7 +264,7 @@ function thinkE(e,dt){const def=e.def;let mv=false,want=null;e.cd-=dt;e.abil-=dt
     if(e.cd<=0){e.cd=def.rate*(e.elite?.8:1);e.swing=.35;const dm=def.dmg*(e.elite?1.5:1);
       if(want==='pl')hurtPlayer(dm,e.p);else if(want==='core'){G.core.hp-=dm;UI().coreHit();}else if(want.p){want.hp-=dm;}else{const c=ensureCell(want.block[0],want.block[1]);if(c)hitStruct(c[0],c[1],c[2],dm*(def.wallX||1),'phys',e);}}}
   else{let sp=navSpd(e)*(e.boss&&e.phase2?1.25:1);if(def.back){const ahead=EN.some(o=>!o.dead&&o!==e&&!o.def.back&&Math.hypot(o.p.x,o.p.z)<Math.hypot(e.p.x,e.p.z)-3);if(!ahead)sp*=.4;}
-    if(def.siege&&e.type==='catapult'){const r=Math.hypot(e.p.x,e.p.z);if(r<34){animE(e,false,dt);return;}}
+    if(def.siege&&e.type==='catapult'&&(e.stT||0)<=STRUCT_T*3){const r=Math.hypot(e.p.x,e.p.z);if(r<34){e.stT=(e.stT||0)+dt;animE(e,false,dt);return;}}
     e.p.addScaledVector(st.dir,sp*dt);e.yaw+=Math.atan2(Math.sin(Math.atan2(st.dir.x,st.dir.z)-e.yaw),Math.cos(Math.atan2(st.dir.x,st.dir.z)-e.yaw))*Math.min(1,dt*8);mv=true;}
   for(const o of EN)if(o!==e&&!o.dead&&o.st!=='tunnel'&&Math.abs(o.y-e.y)<.5){const dx=e.p.x-o.p.x,dz=e.p.z-o.p.z,d=Math.hypot(dx,dz),r=(e.def.siege||o.def.siege)?1.2:.45;if(d<r&&d>0){e.p.x+=dx/d*(r-d)*.5;e.p.z+=dz/d*(r-d)*.5;}}
   animE(e,mv,dt);}
@@ -296,7 +296,7 @@ function placeLadder(bx,bz,dir,e){const top=W.colTop(bx,bz),mdl=VX.prop('ladder'
   mdl.root.scale.y=Math.max(.4,top*CS/3.1);S.add(mdl.root);LADDERS.push({x:bx,z:bz,top,hp:50,mdl,dead:false,p:c});UI().banner('사다리! 쏴서 부숴요','#ffc040');}
 /* 원거리 표적: 고층 구조물 · 플레이어 (기획서 10장) */
 function highestStruct(e,range){let best=null,bh=1;for(let z=0;z<NZ;z+=2)for(let x=0;x<NX;x+=2){const h=W.colTop(x,z);if(h>bh){const c=W.cellCenter(x,h-1,z);if(c.distanceTo(e.p)<range){bh=h;best={p:c,cell:[x,h-1,z]};}}}return best;}
-function rangedTarget(e){const def=e.def;if(e.type==='catapult'){const h=highestStruct(e,def.range);if(h)return h;return null;}
+function rangedTarget(e){const def=e.def;if(e.type==='catapult'){if((e.stT||0)>STRUCT_T*3)return null;/* 투석기도 60초 쏘면 다가옴 */const h=highestStruct(e,def.range);if(h)return h;return null;}
   const pd=Math.hypot(pl.p.x-e.p.x,pl.p.z-e.p.z);if(pl.down<=0&&pd<def.range&&(e.type==='archer'||floorOf(pl.p.y)>0||e.boss)){return {p:pl.p.clone().setY(pl.p.y+1.2),pl:true};}
   if((e.stT||0)>STRUCT_T)return null;/* 구조물만 쏘며 버티는 시간 제한: 넘으면 다가와 싸움 (안 그러면 웨이브가 안 끝남) */
   if(e.type==='archer'||e.type==='mage'){const h=highestStruct(e,def.range);if(h&&h.cell[1]>=5)return h;}if(e.type==='hmage'){const h=highestStruct(e,def.range);if(h)return h;}return null;}
@@ -552,25 +552,25 @@ function updGhost(){if(!BUILD.on||G.phase==='menu'){ghostMesh.count=0;return;}co
 let runSeed=1;const srand=()=>((runSeed=(runSeed*16807)%2147483647)/2147483647);
 function planWave(w){const order=['swarm','swarm','order','range','siege','swarm','order'],themes=['swarm','order','range','siege','mix'];let theme=w<=7?order[w-1]:themes[Math.floor(srand()*5)];
   const dirs=[];const n=D.dirCount(w);for(let i=0;i<n;i++)dirs.push(i);let bud=D.budget(w);const list=[];
-  if(w===10){list.push({type:'paladin'});bud=Math.round(bud*.5);}if(w===20){for(const b of ['warrior','hmage','saint','rogue'])list.push({type:b});bud=Math.round(bud*.5);}
-  const wt=D.THEMES[theme].w,ty=Object.keys(wt).filter(t=>!(D.EN[t].minW>w));
+  if(w===D.BOSS_W){list.push({type:'paladin'});bud=Math.round(bud*.5);}if(w===D.MAXW){for(const b of ['warrior','hmage','saint','rogue'])list.push({type:b});bud=Math.round(bud*.5);}
+  const wt=D.THEMES[theme].w,ty=Object.keys(wt).filter(t=>!(D.EN[t].minW>D.waveP(w)));
   while(bud>0){let r=srand()*ty.reduce((a,t)=>a+wt[t],0),pick=ty[0];for(const t of ty){r-=wt[t];if(r<=0){pick=t;break;}}if(D.EN[pick].cost>bud){if(bud>=1){list.push({type:'adv'});bud-=1;continue;}break;}list.push({type:pick});bud-=D.EN[pick].cost;}
-  const elites=w>=3?1+Math.floor(w/6):0;const cand=list.filter(x=>!D.EN[x.type].boss&&!D.EN[x.type].siege);for(let i=0;i<elites&&cand.length;i++)cand.splice(Math.floor(srand()*cand.length),1)[0].elite=1;
+  const q=D.waveP(w),elites=q>=3?1+Math.floor(q/6):0;const cand=list.filter(x=>!D.EN[x.type].boss&&!D.EN[x.type].siege);for(let i=0;i<elites&&cand.length;i++)cand.splice(Math.floor(srand()*cand.length),1)[0].elite=1;
   list.forEach(x=>{x.t=D.EN[x.type].boss?(D.EN[x.type].boss===1?12:15+Math.random()*3):srand()*30;x.dir=dirs[Math.floor(srand()*dirs.length)];});list.sort((a,b)=>a.t-b.t);
   const counts={};list.forEach(x=>counts[x.type]=(counts[x.type]||0)+1);return {w,theme,themeN:D.THEMES[theme].n,dirs,list,counts,elites};}
 let spawnQ=[],raidT=0;
 function beginBuild(){G.phase='build';G.timer=G.wave===1?90:45;G.plan=planWave(G.wave);spawnNests();UI().phase();UI().save();}
 function beginRaid(){if(G.phase!=='build')return;G.phase='raid';raidT=0;ambT=14+Math.random()*8;ambN=0;G.amb=null;spawnQ=G.plan.list.slice();UI().phase();UI().banner(G.wave+'웨이브 — '+G.plan.themeN,'#ffc040');if(Bench.isOpen())Bench.close();BUILD.on=false;UI().refreshBuild();}
-function ambush(){const pool=G.plan.list.map(x=>x.type).filter(t=>!D.EN[t].boss&&!D.EN[t].siege&&!D.EN[t].tunnel&&!D.EN[t].back),k=Math.min(5,2+Math.floor(G.wave/5)),a=Math.random()*Math.PI*2,R=35;
+function ambush(){const pool=G.plan.list.map(x=>x.type).filter(t=>!D.EN[t].boss&&!D.EN[t].siege&&!D.EN[t].tunnel&&!D.EN[t].back),k=Math.min(5,2+Math.floor(D.waveP(G.wave)/5)),a=Math.random()*Math.PI*2,R=35;
   for(let i=0;i<k;i++){const t=pool.length?pool[(Math.random()*pool.length)|0]:'adv',e=spawnEnemy(t,0,false),aa=a+rnd(-.12,.12),rr=R+rnd(0,3);e.p.set(Math.sin(aa)*rr,0,Math.cos(aa)*rr);e.yaw=Math.atan2(-e.p.x,-e.p.z);e.amb=1;}
   const deg=((Math.atan2(Math.sin(a),-Math.cos(a))*180/Math.PI)+360)%360,nm=['북','북동','동','남동','남','남서','서','북서'][Math.round(deg/45)%8];
   G.amb={x:Math.sin(a)*R,z:Math.cos(a)*R,t:7,nm,k};UI().banner('기습! '+nm+'쪽에서 '+k+'마리','#ff7050');tn(330,.2,.14,'square');setTimeout(()=>tn(250,.3,.14,'square'),220);}
 let ambT=0,ambN=0;
 function updRaid(dt){raidT+=dt;while(spawnQ.length&&spawnQ[0].t<=raidT){const q=spawnQ.shift();spawnEnemy(q.type,q.dir,q.elite);}
-  ambT-=dt;if(ambT<=0&&ambN<Math.min(4,1+Math.floor(G.wave/4))&&(spawnQ.length||EN.filter(e=>!e.dead).length>2)){ambT=20+Math.random()*14;ambN++;ambush();}
+  ambT-=dt;if(ambT<=0&&ambN<Math.min(4,1+Math.floor(D.waveP(G.wave)/4))&&(spawnQ.length||EN.filter(e=>!e.dead).length>2)){ambT=20+Math.random()*14;ambN++;ambush();}
   if(!spawnQ.length&&!EN.some(e=>!e.dead&&!e.guard))endRaid();}
 function endRaid(){chan=null;G.phase='settle';G.timer=1.6;UI().phase();// 바닥 재료가 코어로 빨려 들어감
-  for(const p of PICK)p.fly=true;const inc={wood:6+G.wave,stone:4+Math.floor(G.wave/2),iron:2+Math.floor(G.wave/3)};for(const k in inc)G.inv[k]=(G.inv[k]||0)+inc[k];UI().toast(`정산: 나무 +${inc.wood} · 돌 +${inc.stone} · 철 +${inc.iron}`);
+  for(const p of PICK)p.fly=true;const qw=D.waveP(G.wave),inc={wood:Math.round(6+qw),stone:4+Math.floor(qw/2),iron:2+Math.floor(qw/3)};for(const k in inc)G.inv[k]=(G.inv[k]||0)+inc[k];UI().toast(`정산: 나무 +${inc.wood} · 돌 +${inc.stone} · 철 +${inc.iron}`);
   for(const l of LADDERS){if(l.mdl&&!l.dead)VX.free(l.mdl);}LADDERS.length=0;}
 function updPicks(dt){for(let i=PICK.length;i--;){const p=PICK[i];p.t=(p.t||0)+dt;if(p.kind==='mat'){p.mesh.rotation.y+=dt*3;p.mesh.position.y=.25+Math.sin(p.t*4)*.06;}
     const near=p.mesh.position.distanceTo(pl.p.clone().setY(p.mesh.position.y))<1.3;
