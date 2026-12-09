@@ -34,7 +34,7 @@ function fortTests(){const G=GM.G,pl=GM.pl;
   {FORT.build(3,'gun',null);G.phase='build';const [x,y,z]=FORT.wallCell();W.hurtCell(x,y,z,1e6);W.hurtCell(x,y+1,z,5);step(3);const d0=digest(),c0=W.CVOX.size;UI.save();const okR=UI.restore();const d1=digest();
     ok(okR&&d0===d1&&G.base.lv===3&&G.base.br==='gun','(e) lv3 save/restore '+d0+' → '+d1);}
   // (f) 4웨이브 정산 → 계열 카드 → 2단계
-  {FORT.build(1,'gun',null);let w2=1;while(FORT.lvOfWave(w2+1)<2)w2++;G.wave=w2;G.phase='settle';G.timer=0;G.pause=0;UI.update(1/30);const cd=document.getElementById('cards'),shown=cd.style.display==='flex'&&document.getElementById('cTitle').textContent==='기지 증축'&&document.getElementById('cList').children.length===2;
+  {FORT.build(1,'gun',null);let w2=1;while(FORT.lvOfWave(w2+1)<2)w2++;G.wave=w2;G.phase='settle';G.timer=0;G.pause=0;UI.update(1/30);const cd=document.getElementById('cards'),shown=cd.style.display==='flex'&&document.getElementById('cTitle').textContent.startsWith('기지 증축')&&document.getElementById('cList').children.length===2;
     cd.style.display='none';G.pause=Math.max(0,G.pause-1);FORT.choose('magic');ok(shown&&G.wave===w2+1&&G.base.lv===2&&G.base.br==='magic'&&!reach(),'(f) wave '+w2+' settle → branch cards → '+G.base.br+' lv'+G.base.lv);}
   // (i) 방어시설이 적을 공격
   const hitTest=(lv,br,ids)=>{FORT.build(lv,br,null);G.phase='raid';GM.spawnQ=[];G.core.hp=G.core.max;const res=[];

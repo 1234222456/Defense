@@ -57,11 +57,12 @@ function cardPool(){const lg={gun:GM.leanCount('gun'),magic:GM.leanCount('magic'
   for(const e of D.EVOS)if(!G.evos[e.id]&&(G.cards[e.a]||0)>=D.CARDS.find(c=>c.id===e.a).max&&(G.cards[e.b]||0)>=D.CARDS.find(c=>c.id===e.b).max)pool.push({c:{id:e.id,n:e.n,d:e.d,r:3,t:'evo'},w:30,kind:'evo'});return pool;}
 function pick3(){const pool=cardPool(),out=[];for(let k=0;k<3&&pool.length;k++){let r=Math.random()*pool.reduce((a,p)=>a+p.w,0),i=0;for(;i<pool.length-1;i++){r-=pool[i].w;if(r<=0)break;}out.push(pool.splice(i,1)[0]);}return out;}
 const TN={base:'기지',gun:'총',cannon:'화포',elem:'원소',summon:'소환',barrier:'결계',common:'공용',paint:'특수 물감',bp:'도면',evo:'진화'};
-function showCards(list,title,onPick,allowReroll){G.pause++;const el=$('cards');el.style.display='flex';$('cTitle').textContent=title;const box=$('cList');box.innerHTML='';
+function showCards(list,title,onPick,allowReroll){G.pause++;if(document.pointerLockElement)document.exitPointerLock();GM.mL=false;const el=$('cards');el.style.display='flex';$('cTitle').textContent=title+(TOUCH?'':' — 클릭 또는 '+list.map((_,i)=>i+1).join('·')+' 키');const box=$('cList');box.innerHTML='';
   list.forEach((p,i)=>{const c=p.c,r=D.RARITY[c.r]||D.RARITY[0],lv=G.cards[c.id]||0,d=document.createElement('button');d.className='card r'+c.r;d.style.setProperty('--c',p.kind==='ult'?p.col:r.c);d.style.animationDelay=(i*.18)+'s';
     d.innerHTML=`<em>${p.kind==='ult'?'궁극기':TN[c.t]||''} · ${p.kind==='ult'?'':r.n}</em><b>${c.n}</b><p>${c.d}</p>${p.kind==='card'&&c.max<99?`<small>Lv ${lv} → ${lv+1} / ${c.max}</small>`:''}`;
-    d.onclick=()=>{if(window.FX&&FX.busy())return;(window.FX?FX.pick(d,box):Promise.resolve()).then(()=>{el.style.display='none';G.pause--;onPick(p);});};box.appendChild(d);});window.FX&&FX.cards(box,list.map(p=>p.kind==='ult'?3:(p.c.r|0)));
+    d.onclick=()=>{if(window.FX&&FX.busy())return;(window.FX?FX.pick(d,box):Promise.resolve()).then(()=>{el.style.display='none';G.pause--;onPick(p);if(!G.pause&&el.style.display==='none'&&!document.querySelector('.pan.open'))lock();});};box.appendChild(d);});window.FX&&FX.cards(box,list.map(p=>p.kind==='ult'?3:(p.c.r|0)));
   $('cReroll').style.display=allowReroll?'':'none';$('cReroll').textContent=`↻ 리롤 (${G.cardRerolls})`;$('cReroll').disabled=G.cardRerolls<=0;$('cReroll').onclick=()=>{if(G.cardRerolls<=0||(window.FX&&FX.busy()))return;G.cardRerolls--;(window.FX?FX.rerollOut(box):Promise.resolve()).then(()=>{el.style.display='none';G.pause--;showCards(pick3(),title,onPick,true);});};}
+addEventListener('keydown',e=>{if($('cards').style.display!=='flex')return;const n=/^Digit([1-9])$/.exec(e.code);if(!n)return;const b=$('cList').querySelectorAll('.card')[n[1]-1];if(!b)return;e.preventDefault();e.stopImmediatePropagation();b.click();},true);
 function applyCard(p){const c=p.c;if(p.kind==='evo'){G.evos[c.id]=1;G.meta.codex.evo[c.id]=1;banner('진화! '+c.n,'#ffb020');return;}
   G.cards[c.id]=(G.cards[c.id]||0)+1;G.meta.codex.card[c.id]=1;
   if(c.id==='corearm'){const add=Math.round(500*.1);G.core.max+=add;G.core.hp+=add;}
@@ -171,7 +172,7 @@ function openPan(id){document.querySelectorAll('.pan').forEach(p=>p.classList.re
 function menu(){G.phase='menu';portP=false;openPan('menu');const has=!!LS.getItem('bf_run');$('mCont').style.display=has?'':'none';$('mInk').textContent=`잉크 ${G.meta.ink} · 최고 ${G.meta.best}웨이브 · ${G.meta.runs}판`;}
 function openPause(){if(G.phase==='menu'||G.phase==='over')return;G.pause++;openPan('pause');}
 $('pResume').onclick=()=>{goFull();openPan(null);G.pause=Math.max(0,G.pause-1);lock();};$('pMenu').onclick=()=>{G.pause=0;save();menu();};
-function goFull(){try{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f&&!document.fullscreenElement){const r=f.call(d,{navigationUI:'hide'});r&&r.then&&r.then(()=>{if(TOUCH)try{screen.orientation.lock('landscape').catch(()=>{});}catch(_){}}).catch(()=>{});}}catch(_){}
+function goFull(){if(!TOUCH)return;/* PC는 자동 전체화면 안 함 (폰만) */try{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f&&!document.fullscreenElement){const r=f.call(d,{navigationUI:'hide'});r&&r.then&&r.then(()=>{if(TOUCH)try{screen.orientation.lock('landscape').catch(()=>{});}catch(_){}}).catch(()=>{});}}catch(_){}
   setTimeout(portCheck,50);}
 /* 세로로 들면 게임을 멈추고 '가로로 돌려주세요' 안내 */
 let portP=false;function portCheck(){const p=TOUCH&&innerHeight>innerWidth;document.body.classList.toggle('portrait',p);const want=p&&G.phase!=='menu'&&G.phase!=='over';if(want!==portP){portP=want;G.pause=Math.max(0,(G.pause||0)+(want?1:-1));}}
