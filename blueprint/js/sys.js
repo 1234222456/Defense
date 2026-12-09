@@ -42,7 +42,7 @@ function hud(dt){hudAcc+=dt;if(hudAcc<.1)return;const hdt=hudAcc;hudAcc=0;const 
   $('ultF').style.height=G.ultG*100+'%';{const st=w&&w.set;$('ult').classList.toggle('ready',G.ultG>=1&&!!st);$('ult').classList.toggle('noset',!st);if(TOUCH){const bu=$('bUlt');bu.style.setProperty('--u',G.ultG.toFixed(3));bu.classList.toggle('ready',G.ultG>=1&&!!st);bu.classList.toggle('noset',!st);}$('ultN').textContent=st?D.ULTS.find(u=>u.id===st.ult).n.split(' · ')[0]+' '+Math.round(w.setPow*100)+'%':'세트 무기 필요';}
   {const on=!!(w&&w.cap)&&(w.heat>0||w.over>0);$('htB').style.display=on?'':'none';if(on){const h=w.heat/w.cap;$('htF').style.width=h*100+'%';$('htF').style.background=w.over>0?'#d0402e':h>=.7?'#d8702a':'#b8945a';$('htT').textContent=w.over>0?'과열':'열 '+Math.round(h*100)+'%';}}
   if(w){const el=$('am'+G.cur);if(el)el.textContent=w.kind==='gun'?(pl.reload>0?'장전…':`${w.ammo}/${w.base.mag}`):(w.am&&w.am.elem?GM.ELEMS.find(e=>e.id===w.am.elem).n:'마나');}
-  $('inv').innerHTML=['wood','stone','iron','steel','copper','mana','rune','wtree','alloy','lava','mirror','seed','bomb'].filter(m=>G.inv[m]||D.MAT[m].basic).map(m=>`<span title="${D.MAT[m].n}">${MATICON(m)}${G.inv[m]||0}</span>`).join('');
+  $('inv').innerHTML=['wood','stone','iron','copper','steel','titan','tung','du','oak','starw','wtree','mana','rune','star','alloy','lava','mirror','seed','bomb'].filter(m=>G.inv[m]||D.MAT[m].basic).map(m=>`<span title="${D.MAT[m].n}">${MATICON(m)}${G.inv[m]||0}</span>`).join('');
   const fl=GM.floorOf(pl.p.y);$('floor').textContent=D.FLOORS[fl].n;$('floor').title=D.FLOORS[fl].eff;$('floor').className='f'+fl;
   $('lean').textContent=`성향 현대 ${GM.leanCount('gun')} · 마법 ${GM.leanCount('magic')}`;
   if(BUILD.on)$('bWhy').textContent=BUILD.tool==='remove'?'철거: 클릭하면 칸을 뜯어요 (재료 50% 돌려받음)':BUILD.why||(BUILD.ok?'클릭(설치) · R 회전 · E 수리':'');
@@ -53,7 +53,7 @@ const BOSSB=[];function bossBar(e,on){if(on){const d=document.createElement('div
 /* ---------- 카드 · 레벨업 (기획서 11장) ---------- */
 let lvQ=0,slowT=0;const queueLevel=()=>{lvQ++;SND.lvl();};
 function cardPool(){const lg={gun:GM.leanCount('gun'),magic:GM.leanCount('magic')},pool=[];
-  for(const c of D.CARDS){const lv=G.cards[c.id]||0;if(lv>=c.max)continue;let w=[60,28,10,2][c.r];const tr=D.CARD_TREE[c.t];if(tr)w*=1+lg[tr]/Math.max(4,lg.gun+lg.magic)*2;pool.push({c,w,kind:'card'});}
+  for(const c of D.CARDS){const lv=G.cards[c.id]||0;if(lv>=c.max)continue;if(c.id==='magitech'&&!G.hyb)continue;let w=[60,28,10,2][c.r];const tr=D.CARD_TREE[c.t];if(tr)w*=1+lg[tr]/Math.max(4,lg.gun+lg.magic)*2;pool.push({c,w,kind:'card'});}
   for(const e of D.EVOS)if(!G.evos[e.id]&&(G.cards[e.a]||0)>=D.CARDS.find(c=>c.id===e.a).max&&(G.cards[e.b]||0)>=D.CARDS.find(c=>c.id===e.b).max)pool.push({c:{id:e.id,n:e.n,d:e.d,r:3,t:'evo'},w:30,kind:'evo'});return pool;}
 function pick3(){const pool=cardPool(),out=[];for(let k=0;k<3&&pool.length;k++){let r=Math.random()*pool.reduce((a,p)=>a+p.w,0),i=0;for(;i<pool.length-1;i++){r-=pool[i].w;if(r<=0)break;}out.push(pool.splice(i,1)[0]);}return out;}
 const TN={base:'기지',gun:'총',cannon:'화포',elem:'원소',summon:'소환',barrier:'결계',common:'공용',paint:'특수 물감',bp:'도면',evo:'진화'};
@@ -158,7 +158,7 @@ if(TOUCH){const tc=$('tc'),sb=$('stkB'),sk=$('stkK');
 /* ---------- 작업대 연결: 제작 → 무기 장착 / 건물 목록 · 성향 +1 · 경험치 ---------- */
 const SI={body:0,muzzle:1,ammo:2,sight:3};
 const benchHooks={saveMeta,onClose:()=>{refreshSlots();refreshBuild();if(!TOUCH)lock();},gainXP:x=>GM.gainXP(x),onAssemble:()=>refreshSlots(),
-  onCraftPart:(id,g,info)=>{const d=D.PI[id],p=GM.newPart(id,g,info);G.parts.push(p);G.meta.codex.bp[id]=1;G.lean.push(d.line);while(G.lean.length>20)G.lean.shift();
+  onCraftPart:(id,g,info)=>{const d=D.PI[id],p=GM.newPart(id,g,info);G.parts.push(p);G.meta.codex.bp[id]=1;G.lean.push(d.line);while(G.lean.length>20)G.lean.shift();if(!G.hyb&&GM.leanCount('gun')>=3&&GM.leanCount('magic')>=3){G.hyb=true;setTimeout(()=>{banner('마도공학 해금!','#c8b8f8');toast('총·마법을 둘 다 키웠어요 — 이제 황금 보급 상자에서 마도합금이 나와요 (신화 칸 빼고 어디든 들어가는 만능 재료)');},900);}
     const j=SI[d.slot];let slot=-1;const L=G.loadout;
     if(j===0){slot=L.findIndex(l=>!l||!l[0]);if(slot>=0){L[slot]=L[slot]||[null,null,null,null];L[slot][0]=p.uid;}}
     else{const order=[G.cur,0,1,2,3];slot=order.find(i=>L[i]&&L[i][0]&&!L[i][j]);if(slot==null)slot=-1;if(slot>=0)L[slot][j]=p.uid;}
@@ -208,7 +208,7 @@ function save(){if(G.phase!=='build')return;try{const cells=[];for(let i=0;i<W.C
   if(GM.DOOR.open)for(const c of GM.DOOR.cells)if(c.hp)cells.push([W.ci(c.x,c.y,c.z),c.m,Math.round(c.hp),Math.round(c.max),c.fl,0,0]);// 문이 열린 채 저장해도 문 칸은 닫힌 상태로 남김
   const tur=[...GM.TURmap.values()].map(t=>({type:t.type,x:t.x,y:t.y,z:t.z,hp:t.hp,max:t.max,mult:t.mult}));
   const g={wave:G.wave,inv:G.inv,lean:G.lean,lv:G.lv,xp:G.xp,cards:G.cards,evos:G.evos,cardRerolls:G.cardRerolls,ult:G.ult,ultG:G.ultG,cur:G.cur,core:G.core,bpBlank:[...G.bpBlank],bpItems:G.bpItems,legSheets:G.legSheets,stats:G.stats,
-    parts:G.parts,loadout:G.loadout,tray:G.tray||[],hold:G.hold||[],pq:G.pq||[],fever:G.fever||0,pity:G.pity||0,structs:G.structs.map(s=>Object.assign({},s,{bp:s.bp.id})),seed:GM.getRunSeed()};
+    parts:G.parts,loadout:G.loadout,tray:G.tray||[],hold:G.hold||[],pq:G.pq||[],fever:G.fever||0,pity:G.pity||0,hyb:!!G.hyb,structs:G.structs.map(s=>Object.assign({},s,{bp:s.bp.id})),seed:GM.getRunSeed()};
   LS.setItem('bf_run',JSON.stringify({v:3,g,cells,tur,base:G.base||null,p:[pl.p.x,pl.p.y,pl.p.z]}));}catch(e){console.log('ERR save '+e.message);}}
 function restore(){let s=null;try{s=JSON.parse(LS.getItem('bf_run'));}catch(e){}if(!s||(s.v!==2&&s.v!==3))return false;// v2 = 무기 칸 3개(옛 세이브) → 아래에서 4칸으로
   GM.newRun();const g=s.g;W.clearAll();W.placeCore();for(const t of [...GM.TURmap.values()])GM.removeTurret(t);
@@ -219,7 +219,7 @@ function restore(){let s=null;try{s=JSON.parse(LS.getItem('bf_run'));}catch(e){}
   W.bakeAll();W.recomputeSupport();W.navDirty=true;
   Object.assign(G,{wave:g.wave,inv:g.inv,lean:g.lean,lv:g.lv,xp:g.xp,cards:g.cards,evos:g.evos,cardRerolls:g.cardRerolls,ult:g.ult,ultG:g.ultG,core:g.core,bpBlank:new Set(g.bpBlank),bpItems:g.bpItems,legSheets:g.legSheets,stats:g.stats});
   const lo=(g.loadout||[]).map(l=>l?[0,1,2,3].map(i=>l[i]||null):null);while(lo.length<4)lo.push(null);
-  Object.assign(G,{parts:g.parts,loadout:lo,tray:g.tray,hold:g.hold,pq:g.pq,fever:g.fever,pity:g.pity});GM.rebuildWeapons();G.structs=g.structs.map(x=>Object.assign({},x,{bp:D.BPI[x.bp]}));
+  Object.assign(G,{parts:g.parts,loadout:lo,tray:g.tray,hold:g.hold,pq:g.pq,fever:g.fever,pity:g.pity,hyb:!!g.hyb});GM.rebuildWeapons();G.structs=g.structs.map(x=>Object.assign({},x,{bp:D.BPI[x.bp]}));
   GM.setRunSeed(g.seed);pl.p.set(s.p[0],s.p[1],s.p[2]);GM.equip(G.weapons[g.cur]?g.cur:Math.max(0,G.weapons.findIndex(Boolean)));GM.beginBuild();return true;}
 /* ---------- 메인 루프 ---------- */
 let last=performance.now(),fc=0,ft=0,lowT=0,fpsNow=60,supT=0,navT=0;
