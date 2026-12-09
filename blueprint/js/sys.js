@@ -186,9 +186,9 @@ function goFull(){if(!TOUCH)return;/* PC는 자동 전체화면 안 함 (폰만)
 /* 세로로 들면 게임을 멈추고 '가로로 돌려주세요' 안내 */
 let portP=false;function portCheck(){const p=TOUCH&&innerHeight>innerWidth;document.body.classList.toggle('portrait',p);const want=p&&G.phase!=='menu'&&G.phase!=='over';if(want!==portP){portP=want;G.pause=Math.max(0,(G.pause||0)+(want?1:-1));}}
 addEventListener('resize',portCheck);addEventListener('orientationchange',()=>setTimeout(portCheck,200));
-$('mNew').onclick=()=>{GM.audio();goFull();openPan(null);LS.removeItem('bf_run');GM.newRun();started=true;lock();banner('1웨이브 준비 — 90초','#ffc040');};
+$('mNew').onclick=()=>{GM.audio();goFull();openPan(null);LS.removeItem('bf_run');GM.newRun();started=true;lock();banner('1웨이브 준비 — 90초','#ffc040');if(window.GUIDE&&!GUIDE.seen())setTimeout(()=>GUIDE.open(0),700);/* 첫 판에만 */};
 $('mCont').onclick=()=>{GM.audio();goFull();if(restore()){openPan(null);started=true;lock();}else toast('저장을 못 불러왔어요');};
-$('mShop').onclick=()=>{shop();openPan('shop');};$('mCodex').onclick=()=>{codex();openPan('codex');};$('mVault').onclick=()=>{vault();openPan('vault');};$('mOpt').onclick=()=>{optPanel();openPan('opt');};
+$('mShop').onclick=()=>{shop();openPan('shop');};$('mCodex').onclick=()=>{codex();openPan('codex');};$('mVault').onclick=()=>{vault();openPan('vault');};$('mGuide').onclick=()=>{if(window.GUIDE)GUIDE.open(0);};$('mOpt').onclick=()=>{optPanel();openPan('opt');};
 document.querySelectorAll('.back').forEach(b=>b.onclick=()=>{if(G.phase==='menu')menu();else{openPan('pause');}});
 $('pOpt').onclick=()=>{optPanel();openPan('opt');};
 function shop(){$('shopInk').textContent='잉크 '+G.meta.ink;$('shopList').innerHTML=D.META.map(m=>{const lv=G.meta.u[m.id]||0,max=m.max||1,cost=m.cost*(lv+1);return `<button class="shopI" data-id="${m.id}" ${lv>=max?'disabled':''}><b>${m.n}</b><small>${lv>=max?'해금됨':`${cost} 잉크`}${max>1?` · ${lv}/${max}`:''}</small></button>`;}).join('');
