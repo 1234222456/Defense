@@ -33,6 +33,10 @@ function hud(dt){hudAcc+=dt;if(hudAcc<.1)return;const hdt=hudAcc;hudAcc=0;const 
   $('wave').textContent=G.phase==='build'?`${G.wave}웨이브 준비 · ${Math.ceil(G.timer)}초`:G.phase==='raid'?`${G.wave}웨이브 레이드 · 남은 적 ${EN.filter(e=>!e.dead).length+GM.spawnQ.length}`:G.phase==='settle'?'정산':'';
   $('coreF').style.width=clamp(G.core.hp/G.core.max,0,1)*100+'%';$('coreT').textContent=`코어 ${Math.max(0,Math.round(G.core.hp))} / ${G.core.max}`;$('coreBar').classList.toggle('hit',coreHitT>0);
   {const A=125.7,h=clamp(pl.hp/pl.max,0,1)*A,m=clamp(pl.mana/pl.manaMax,0,1)*A;$('hpA').style.strokeDasharray=h.toFixed(1)+' 283';$('mnA').style.strokeDasharray=m.toFixed(1)+' 283';}
+  if(TOUCH){/* 상황에 따라 바뀌는 상호작용 버튼 (문 · 편의시설 · 수리) + 건설 중엔 사격=설치 · 조준=회전 */
+    const bu=$('bUse');let lab='수리',ic='✚',hot=false;if(GM.doorNear()){lab=GM.DOOR.open?'문 닫기':'문 열기';ic='◫';hot=true;}else if(window.FORT&&FORT.near){lab=FORT.near;ic='◆';hot=true;}
+    const set=(el,i,t)=>{const k=i+t;if(el._k!==k){el._k=k;el.innerHTML='<i>'+i+'</i>'+t;}};set(bu,ic,lab);bu.classList.toggle('hot',hot);
+    const bo=BUILD.on,rm=BUILD.tool==='remove';set($('bFire'),bo?(rm?'✖':'▦'):'✹',bo?(rm?'철거':'설치'):'사격');set($('bFireL'),bo?(rm?'✖':'▦'):'✹',bo?(rm?'철거':'설치'):'사격');set($('bAds'),bo?'⟳':'◎',bo?'회전':'조준');}
   window.FACE&&FACE.tick(hdt,clamp(pl.hp/pl.max,0,1),pl.down>0,G.stats.kills,'Lv '+G.lv,clamp(G.xp/GM.xpNeed(),0,1),clamp(pl.mana/pl.manaMax,0,1),pl.down);
   $('ultF').style.height=G.ultG*100+'%';{const st=w&&w.set;$('ult').classList.toggle('ready',G.ultG>=1&&!!st);$('ult').classList.toggle('noset',!st);if(TOUCH){const bu=$('bUlt');bu.style.setProperty('--u',G.ultG.toFixed(3));bu.classList.toggle('ready',G.ultG>=1&&!!st);bu.classList.toggle('noset',!st);}$('ultN').textContent=st?D.ULTS.find(u=>u.id===st.ult).n.split(' · ')[0]+' '+Math.round(w.setPow*100)+'%':'세트 무기 필요';}
   {const on=!!(w&&w.cap)&&(w.heat>0||w.over>0);$('htB').style.display=on?'':'none';if(on){const h=w.heat/w.cap;$('htF').style.width=h*100+'%';$('htF').style.background=w.over>0?'#d0402e':h>=.7?'#d8702a':'#b8945a';$('htT').textContent=w.over>0?'과열':'열 '+Math.round(h*100)+'%';}}
@@ -229,7 +233,7 @@ function update(dt){G.time+=dt;
   const wc=!!K.KeyC&&!bo&&pl.down<=0,stuck=!wc&&pl.crouch>0&&GM.hitP(pl.p,1.62);pl.crouch=wc||stuck?Math.min(1,pl.crouch+dt*8):Math.max(0,pl.crouch-dt*6);pl.hgt=1.62-.62*pl.crouch;pl.eye=1.55-.6*pl.crouch;
   const ads=(GM.mR||GM.adsT)&&!BUILD.on&&!pl.tp,run=(K.ShiftLeft||(stick.id!=null&&-stick.y>.92))&&iz>0&&pl.ads<.3&&pl.crouch<.3,spd=(1-.45*pl.crouch)*(pl.ads>.5&&!(G.weapons[G.cur]||{base:{}}).base.adsFree?2.2:run?5.8:3.8)*(1-((G.weapons[G.cur]||{base:{}}).base.slowMove||0))*(stick.id!=null?Math.min(1,Math.hypot(ix,iz)):1);
   let wx=f[0]*iz+r[0]*ix,wz=f[1]*iz+r[1]*ix;const Ln=Math.hypot(wx,wz);if(Ln){wx=wx/Ln*spd;wz=wz/Ln*spd;}const k=pl.gr?12:2.5;pl.vel.x+=(wx-pl.vel.x)*Math.min(1,k*dt);pl.vel.z+=(wz-pl.vel.z)*Math.min(1,k*dt);
-  if((K.Space||GM.jumpQ)&&pl.gr&&!bo)pl.vy=5.2;GM.jumpQ=false;pl.vy-=16*dt;GM.moveP(pl.vel.x*dt,pl.vy*dt,pl.vel.z*dt);{const nd=GM.doorNear();if(nd&&!doorWas)toast((GM.DOOR.open?'문 닫기':'문 열기')+(TOUCH?' — 수리 버튼':' — E'));doorWas=nd;}
+  if((K.Space||GM.jumpQ)&&pl.gr&&!bo)pl.vy=5.2;GM.jumpQ=false;pl.vy-=16*dt;GM.moveP(pl.vel.x*dt,pl.vy*dt,pl.vel.z*dt);{const nd=GM.doorNear();if(nd&&!doorWas)toast((GM.DOOR.open?'문 닫기':'문 열기')+(TOUCH?' — 오른쪽 빛나는 버튼':' — E'));doorWas=nd;}
   if(GM.freeLook&&inGame()&&!TOUCH){const ee=GM.mx/innerWidth;if(ee<.05)pl.yaw+=dt*1.6;else if(ee>.95)pl.yaw-=dt*1.6;}
   pl.bob+=pl.gr?Math.hypot(pl.vel.x,pl.vel.z)*dt*1.8:0;pl.bloom=Math.max(0,pl.bloom-dt*(GM.mL?.04:.12));pl.ads=ads&&!run?Math.min(1,pl.ads+dt*7):Math.max(0,pl.ads-dt*8);
   pl.hurtT+=dt;if(pl.hurtT>4&&pl.down<=0)pl.hp=Math.min(pl.max,pl.hp+8*dt);pl.mana=Math.min(pl.manaMax,pl.mana+22*dt);
