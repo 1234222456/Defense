@@ -37,6 +37,31 @@ function summonT(P){P.cyl('y',0,0,0,.75,0,.12,'stone',null,.55);P.cyl('y',0,0,0,
 function railT(P){// 마도포 (마법화기 — 미래 기술 허용)
   P.box(-.45,0,-.45,.45,.3,.45,'onyx');P.cyl('y',0,0,0,.3,.3,.55,'onyx');P.box(-.35,.55,-.18,.35,.85,.18,'onyx');P.box(-.36,.62,-.19,.36,.66,.19,'gold');
   P.cyl('x',0,.72,0,.06,.35,1.25,'onyx');for(const x of [.5,.7,.9,1.1])P.cyl('x',0,.72,0,.11,x,x+.05,'alloy',null,.07);P.cyl('x',0,.72,0,.025,.35,1.27,'rune');P.glow(1.28,.72,0,'rune',.4);P.box(-.3,.85,-.02,.3,.88,.02,'rune');}
+/* ---------- 방어시설 확장 모델 (포신 = +x) ---------- */
+function mgT(P){P.box(-.42,0,-.42,.42,.18,.42,'olive');for(const s of [-1,1])P.box(-.35,.18,s*.3,.35,.42,s*.4,'olive');// 모래주머니 벽
+  P.cyl('y',0,0,0,.08,.18,.55,'gun');P.box(-.22,.5,-.1,.18,.7,.1,'gun');P.cyl('x',0,.6,0,.05,.15,.85,'gun');P.cyl('x',0,.6,0,.07,.15,.45,'dark',null,.06);P.box(-.05,.48,-.14,.06,.54,-.1,'brass');P.box(-.3,.62,-.03,-.22,.7,.03,'gun');}
+function mortarT(P){P.box(-.4,0,-.4,.4,.1,.4,'olive');P.cyl('y',0,0,0,.28,.1,.18,'gun');P.fill(-.1,.18,-.1,.7,1.1,.1,(x,y,z)=>{const u=(x+.1)*.8+(y-.18)*.6,px=x-(-.1+u*.62),py=y-(.18+u*.74);return u>0&&u<1.05&&Math.hypot(px*.76-py*.64,z)<.1?['gun',null,u>1?3:1]:null;});
+  for(const s of [-1,1])P.path([[.05,.18,s*.25],[.25,.5,s*.05]],.025,'iron');P.box(-.35,.1,.25,-.15,.3,.38,'brass');}
+function sentryT(P){P.cyl('y',0,0,0,.4,0,.15,'steel');P.cyl('y',0,0,0,.18,.15,.45,'gun');P.box(-.28,.45,-.22,.3,.82,.22,'steel');P.box(-.29,.5,-.23,.31,.54,.23,'dark');
+  P.box(.12,.62,-.2,.3,.74,-.12,'tritium');for(const z of [-.08,.08])P.cyl('x',0,.64,z,.045,.3,1,'gun');P.cyl('x',0,.64,0,.11,.8,.86,'dark');P.box(-.2,.82,-.04,.1,.88,.04,'dark');P.glow(.2,.68,-.16,'tritium',.15);}
+function batteryT(P){P.box(-.5,0,-.5,.5,.25,.5,'olive');P.box(-.45,.25,-.42,.4,.6,.42,'olive');P.box(-.46,.6,-.43,.41,.66,.43,'gun');
+  P.cyl('x',0,.48,0,.17,.2,1.35,'gun');P.cyl('x',0,.48,0,.21,.2,.55,'olive');P.cyl('x',0,.48,0,.2,1.25,1.4,'dark');P.cyl('x',0,.48,0,.08,1.38,1.41,'onyx');for(const x of [.7,1])P.cyl('x',0,.48,0,.185,x,x+.04,'gun');}
+function firetowerT(P){P.fill(-.3,0,-.3,.3,1.3,.3,(x,y,z)=>{const r=.3-y*.1;return Math.max(Math.abs(x),Math.abs(z))<r?['stone',null,8+((Math.floor(y*8)+Math.floor((x+z)*6))&1?1:-1)]:null;});
+  P.box(-.24,1.3,-.24,.24,1.38,.24,'iron');for(const [x,z] of [[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]])P.box(x-.04,1.38,z-.04,x+.04,1.55,z+.04,'iron');P.cyl('y',0,0,0,.14,1.38,1.46,'mana');
+  P.float({bob:.05,spd:2.4},()=>{P.ell(0,1.62,0,.13,.17,.13,'fire');P.ell(0,1.7,0,.07,.1,.07,'holy');});P.glow(0,1.65,0,'fire',1.2);}
+function frostT(P){P.cyl('y',0,0,0,.4,0,.14,'stone',null,.32);for(let i=0;i<5;i++){const a=i*1.256,r=i?.2:0,h=i?.55:1.05;P.fill(-.5,.1,-.5,.5,1.3,.5,(x,y,z)=>{const dx=x-Math.cos(a)*r,dz=z-Math.sin(a)*r,k=1-(y-.14)/h;return k>0&&Math.hypot(dx,dz)<.11*k+.02?['ice',null,y>.14+h*.7?3:2]:null;});}
+  P.float({spin:'y',spd:.6,at:[0,0,0]},()=>{for(let i=0;i<3;i++){const a=i*2.094;P.ell(Math.cos(a)*.42,.9,Math.sin(a)*.42,.035,.035,.035,'ice');}});P.glow(0,.7,0,'ice',.9);}
+function spireT(P){P.cyl('y',0,0,0,.36,0,.16,'stone');P.fill(-.2,.16,-.2,.2,1.9,.2,(x,y,z)=>{const r=.16-(y-.16)*.06;return Math.hypot(x,z)<r?['onyx',null,(Math.floor(y*10)&1)?8:9]:null;});
+  for(const y of [.6,1.1,1.5])P.cyl('y',0,0,0,.15-(y-.16)*.06+.02,y,y+.05,'rune');P.float({bob:.05,spd:3},()=>{P.fill(-.14,2,-.14,.14,2.45,.14,B.facet(0,2.22,0,.12,.22,'gemB'));});P.glow(0,2.2,0,'rune',1.1);}
+function meteorT(P){P.cyl('y',0,0,0,.72,0,.12,'onyx',null,.5);P.cyl('y',0,0,0,.5,0,.05,'violet');for(let i=0;i<4;i++){const a=i*Math.PI/2+.785;P.box(Math.cos(a)*.55-.08,.1,Math.sin(a)*.55-.08,Math.cos(a)*.55+.08,.75,Math.sin(a)*.55+.08,'onyx');P.ell(Math.cos(a)*.55,.8,Math.sin(a)*.55,.06,.06,.06,'holy');}
+  P.float({spin:'y',spd:.5,bob:.08,at:[0,0,0]},()=>{P.fill(-.2,.6,-.2,.2,1.2,.2,B.facet(0,.9,0,.17,.28,'holy'));P.cyl('y',0,0,0,.38,.88,.9,'gold',null,.36);});P.glow(0,.9,0,'holy',1.3);}
+function saplingT(P){P.cyl('y',0,0,0,.42,0,.12,'stone',null,.3);P.cyl('y',0,0,0,.34,.12,.2,'bark');P.fill(-.12,.2,-.12,.12,1.15,.12,(x,y,z)=>Math.hypot(x+Math.sin(y*5)*.03,z)<.08-(y-.2)*.025?['bark',null,1]:null);
+  for(const [x,y,z,r] of [[0,1.25,0,.36],[.22,1.05,.08,.24],[-.2,1.1,-.1,.24],[.05,1.45,.12,.2]])P.ell(x,y,z,r,r*.8,r,'leaf2');for(const [x,y,z] of [[.15,1.3,.25],[-.25,1.2,.15],[.1,1.55,-.2]])P.ell(x,y,z,.04,.04,.04,'life');P.glow(0,1.3,0,'life',.9);}
+function watchT(P){for(const [x,z] of [[-.35,-.35],[.35,-.35],[-.35,.35],[.35,.35]])P.box(x-.05,0,z-.05,x+.05,1.5,z+.05,'wood');for(const y of [.5,1])P.box(-.38,y,-.02,.38,y+.05,.02,'plank');
+  P.box(-.48,1.5,-.48,.48,1.58,.48,'plank');for(const [a,b,c,d] of [[-.48,-.48,.48,-.42],[-.48,.42,.48,.48],[-.48,-.48,-.42,.48],[.42,-.48,.48,.48]])P.box(a,1.58,b,c,1.8,d,'wood');
+  P.fill(-.55,1.95,-.55,.55,2.3,.55,(x,y,z)=>{const r=.55-(y-1.95)*1.5;return Math.max(Math.abs(x),Math.abs(z))<r&&Math.max(Math.abs(x),Math.abs(z))>r-.08?['red',null,1]:null;});for(const [x,z] of [[-.4,-.4],[.4,.4]])P.box(x-.03,1.8,z-.03,x+.03,1.98,z+.03,'wood');}
+function skyT(P){P.box(-.5,0,-.5,.5,.3,.5,'onyx');P.box(-.5,.3,-.5,.5,.34,.5,'gold');P.cyl('y',0,0,0,.3,.34,.7,'alloy');for(let i=0;i<4;i++){const a=i*Math.PI/2;P.path([[Math.cos(a)*.45,.34,Math.sin(a)*.45],[Math.cos(a)*.2,1.3,Math.sin(a)*.2]],.04,'onyx');}
+  P.cyl('y',0,0,0,.12,.7,1.45,'onyx');for(const y of [.9,1.1,1.3])P.cyl('y',0,0,0,.2,y,y+.04,'alloy');P.float({bob:.06,spd:2},()=>{P.fill(-.16,1.5,-.16,.16,1.9,.16,B.facet(0,1.7,0,.14,.2,'tritium'));});P.glow(0,1.7,0,'tritium',1.3);}
 function chest(P){const t=P.t;P.box(-.3,0,-.2,.3,.3,.2,t>=4?'red':'wood');P.box(-.31,.3,-.21,.31,.38,.21,t>=4?'gold':'iron');P.box(-.3,.38,-.2,.3,.46,.2,t>=4?'red':'wood');
   P.box(-.05,.24,.2,.05,.36,.22,'gold');for(const x of [-.25,.25])P.box(x-.02,0,-.21,x+.02,.46,.21,t>=4?'gold':'iron');}
 /* ---------- 목록 ---------- */
@@ -44,7 +69,7 @@ const WMOD={pistol:[B.pistol,.3],smg:[B.smg,.56],ar:[B.rifle,.91],lmg:[B.lmg,1.1
  wand:[B.wand,.35],staff:[B.staff,1.42],estaff:[B.estaff,1.55],scepter:[B.scepter,1.6],worldtree:[B.worldtree,1.75]};
 const CHARS={adventurer:B.adventurer,knight:B.knight,priest:B.priest,archer:B.archer,mage:B.mage,dwarf:B.dwarf,ladder:B.ladder,paladin:B.paladin,warrior:B.warrior,heroMage:B.heroMage,saint:B.saint,rogue:B.rogue,hero:B.heroM};
 const PROPS={catapult:[catapult,[0,.11,.075,.055]],tower:[tower,[0,.16,.11,.08]],ladder:[ladderProp,[0,.06,.05,.04]],golem:[golem,[0,.07,.05,.04]],treant:[treant,[0,.07,.05,.04]],
- cannon:[cannonT,[0,.06,.04,.03,.025,.02]],barrier:[barrierT,[0,.06,.04,.03,.025,.02]],summon:[summonT,[0,.06,.045,.035,.03,.025]],rail:[railT,[0,.05,.035,.025,.02,.016]],chest:[chest,[0,.05,.04,.03,.025,.02]]};
+ cannon:[cannonT,[0,.06,.04,.03,.025,.02]],barrier:[barrierT,[0,.06,.04,.03,.025,.02]],summon:[summonT,[0,.06,.045,.035,.03,.025]],rail:[railT,[0,.05,.035,.025,.02,.016]],mg:[mgT,[0,.06,.045,.035,.03,.025]],mortar:[mortarT,[0,.06,.045,.035,.03,.025]],sentry:[sentryT,[0,.06,.045,.035,.03,.025]],battery:[batteryT,[0,.06,.045,.035,.03,.025]],firetower:[firetowerT,[0,.06,.045,.035,.03,.025]],frost:[frostT,[0,.06,.045,.035,.03,.025]],spire:[spireT,[0,.06,.045,.035,.03,.025]],meteor:[meteorT,[0,.06,.045,.035,.03,.025]],sapling:[saplingT,[0,.06,.045,.035,.03,.025]],watch:[watchT,[0,.06,.045,.035,.03,.025]],sky:[skyT,[0,.06,.045,.035,.03,.025]],chest:[chest,[0,.05,.04,.03,.025,.02]]};
 /* ---------- 원형(지오메트리)을 한 번만 굽고 여러 개 꺼내 씀 ---------- */
 const CACHE=new Map(),emMats=new Map();
 /* 팔다리 분리: 관절 층 {limb, at}. 다리 = 엉덩이 아래 몸통 폭 안, 팔 = 빈손 쪽 어깨 바깥 */
@@ -73,10 +98,10 @@ function tick(o,time){if(o.att)for(const a of o.att)tick(a,time);for(const b of 
 function free(o){if(!o)return;if(o.att){for(const a of o.att)free(a);o.att=null;}o.root.parent&&o.root.parent.remove(o.root);for(const s of o.glows)s.material.dispose();}
 /* ---------- 무기: 넣은 재료로 색만 바꿈 (기획서 4장) ---------- */
 function remapFor(id,mats){if(!mats)return null;const RM={},body=mats['#'],bar=mats.B,rune=mats.R,core=mats.C;const MAG=WMOD[id]&&['wand','staff','estaff','scepter','worldtree'].includes(id);
-  const bodyM={wood:'wood',stone:'stone',iron:'iron',steel:'steel',copper:'copper',wtree:'leaf2',alloy:'alloy'}[body];
+  const bodyM={oak:'walnut',starw:'onyx',wood:'wood',stone:'stone',iron:'iron',steel:'steel',copper:'brass',wtree:'leaf2',alloy:'alloy',titan:'silver',tung:'onyx'}[body];
   if(bodyM){if(MAG){RM.wood=bodyM==='leaf2'?'bark':bodyM;}else{RM.poly=bodyM;}}
-  if(bar==='steel')RM.iron='steel';if(bar==='alloy')RM.iron='alloy';
-  if(rune){const g={mana:'amethyst',rune:'gemB',wtree:'emerald',alloy:'arcane'}[rune];if(g){RM.gemB=g;}}
+  if(bar==='steel')RM.iron='steel';if(bar==='alloy')RM.iron='alloy';if(bar==='tung')RM.iron='onyx';
+  if(rune){const g={mana:'amethyst',rune:'gemB',wtree:'emerald',starw:'arcane',alloy:'arcane',star:'holy'}[rune];if(g){RM.gemB=g;}}
   if(core==='mana'&&!MAG)RM.gemB='amethyst';return Object.keys(RM).length?RM:null;}
 function weapon(id,t,mats){const w=WMOD[id];const RM=remapFor(id,mats),key='w:'+id+':'+t+':'+JSON.stringify(RM||0);return inst(proto(key,t,w[1]/B.TIER[t].wres,w[0],RM));}
 /* ---------- v2 부착물: u = 몸통 길이. 총구는 +x, 마법 헤드는 +y 로 만들고 원점 = 몸통 끝 ---------- */
