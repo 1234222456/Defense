@@ -236,7 +236,7 @@ function thinkE(e,dt){const def=e.def;let mv=false,want=null;e.cd-=dt;e.abil-=dt
     else{e.vy-=14*dt;e.y+=e.vy*dt;e.p.addScaledVector(c.dir,1*dt);if(e.y<=0){e.y=0;e.st='walk';e.climb=null;}}
     animE(e,true,dt);return;}
   // 원거리: 궁수 · 마법사 · 투석기 · 용사 마법사
-  if(def.range){const tgt=rangedTarget(e);if(tgt){const d=tgt.p.distanceTo(e.p);if(d<def.range){e.yaw=Math.atan2(tgt.p.x-e.p.x,tgt.p.z-e.p.z);if(e.cd<=0){e.cd=def.rate*(e.elite?.8:1);shootE(e,tgt);}animE(e,false,dt);return;}}}
+  if(def.range){const tgt=rangedTarget(e);if(tgt){const d=tgt.p.distanceTo(e.p);if(d<def.range){if(!tgt.pl)e.stT=(e.stT||0)+dt;e.yaw=Math.atan2(tgt.p.x-e.p.x,tgt.p.z-e.p.z);if(e.cd<=0){e.cd=def.rate*(e.elite?.8:1);shootE(e,tgt);}animE(e,false,dt);return;}}}
   if(e.type==='tower'&&e.deployed){animE(e,false,dt);return;}
   // 보스 기술
   if(e.boss)bossAbil(e,dt);
@@ -298,7 +298,9 @@ function placeLadder(bx,bz,dir,e){const top=W.colTop(bx,bz),mdl=VX.prop('ladder'
 function highestStruct(e,range){let best=null,bh=1;for(let z=0;z<NZ;z+=2)for(let x=0;x<NX;x+=2){const h=W.colTop(x,z);if(h>bh){const c=W.cellCenter(x,h-1,z);if(c.distanceTo(e.p)<range){bh=h;best={p:c,cell:[x,h-1,z]};}}}return best;}
 function rangedTarget(e){const def=e.def;if(e.type==='catapult'){const h=highestStruct(e,def.range);if(h)return h;return null;}
   const pd=Math.hypot(pl.p.x-e.p.x,pl.p.z-e.p.z);if(pl.down<=0&&pd<def.range&&(e.type==='archer'||floorOf(pl.p.y)>0||e.boss)){return {p:pl.p.clone().setY(pl.p.y+1.2),pl:true};}
+  if((e.stT||0)>STRUCT_T)return null;/* 구조물만 쏘며 버티는 시간 제한: 넘으면 다가와 싸움 (안 그러면 웨이브가 안 끝남) */
   if(e.type==='archer'||e.type==='mage'){const h=highestStruct(e,def.range);if(h&&h.cell[1]>=5)return h;}if(e.type==='hmage'){const h=highestStruct(e,def.range);if(h)return h;}return null;}
+const STRUCT_T=20;
 function shootE(e,tg){const o=e.p.clone().setY(e.y+(e.type==='catapult'?2:1.5)),kind=e.type==='archer'?'arrow':e.type==='catapult'?'rock':e.type==='hmage'?'fireball':'mbolt';
   const t=tg.p.clone(),d=t.clone().sub(o),dist=d.length(),spd=kind==='rock'?16:kind==='arrow'?26:18,T=dist/spd;const v=d.multiplyScalar(1/T);const grav=kind==='rock'?9:kind==='arrow'?4:0;v.y+=grav*T*.5;
   spawnProj({p:o,v,kind,owner:'en',dmg:e.def.dmg*(e.elite?1.5:1),grav,life:T+2,src:e,r:kind==='rock'?.35:.18,expl:kind==='rock'?1.6:kind==='fireball'?2.2:0});}
