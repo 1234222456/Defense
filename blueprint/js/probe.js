@@ -5,10 +5,10 @@
   const kd=(c,t)=>dispatchEvent(new KeyboardEvent(t,{code:c,key:c,bubbles:true}));
   const run=(c,sec)=>{kd(c,'keydown');for(let i=0;i<sec*30;i++)UI.update(1/30);kd(c,'keyup');for(let i=0;i<10;i++)UI.update(1/30);L(c,P(),'gr',pl.gr,'hit',GM.hitP(pl.p));};
   if(location.hash.includes('climb')){// 새 요새엔 계단·통로가 없음: 스폰에서 1번 변 두 번째 총안 자리까지 걸어가 보기
-    const v=FORT.portView(1,1),s=FORT.spawn();pl.p.set(s[0],s[1],s[2]);for(let t=0;t<5;t++){const dx=v.p.x-pl.p.x,dz=v.p.z-pl.p.z;pl.yaw=Math.atan2(-dx,-dz);run('KeyW',.5);L('to port',P(),'left',Math.hypot(v.p.x-pl.p.x,v.p.z-pl.p.z).toFixed(2));}return;}
+    const v=FORT.portView(1,1),s=FORT.spawn();pl.p.set(s[0],s[1],s[2]);for(let t=0;t<6;t++){const dx=v.p.x-pl.p.x,dz=v.p.z-pl.p.z,d=Math.hypot(dx,dz);if(d<.5)break;pl.yaw=Math.atan2(-dx,-dz);run('KeyW',Math.min(.5,d/5));L('to port',P(),'left',Math.hypot(v.p.x-pl.p.x,v.p.z-pl.p.z).toFixed(2));}return;}
   run('KeyW',1.5);run('KeyA',1);run('KeyS',1);run('KeyD',1);
   kd('Space','keydown');UI.update(1/30);kd('Space','keyup');let top=0;for(let i=0;i<40;i++){UI.update(1/30);top=Math.max(top,pl.p.y);}L('jump top',top.toFixed(2),'land',P());
-  run('KeyW',6);L('to gate',P());
+  for(const [tx,tz] of [[0,1],[0,12]])for(let t=0;t<4;t++){const dx=tx-pl.p.x,dz=tz-pl.p.z,d=Math.hypot(dx,dz);if(d<.4)break;pl.yaw=Math.atan2(-dx,-dz);run('KeyW',Math.min(1.5,d/5));}L('to gate',P(),'out',pl.p.z>(GM.DOOR.cells[0].z+1-W.NZ/2)*W.CS);// 문(+z 가운데)으로 꺾어 나가기
   }catch(e){L('ERR',e.message,e.stack&&e.stack.split('\n')[1]);}},1500));})();
 // #feel=몸통,총구,총탄,상태(idle|fire|reload|sprint|walk|air) : 손맛 화면 확인용 한 장면
 (()=>{const m=location.hash.match(/feel=([a-z]+),([a-z]+),([a-z]+),([a-z]+)/);if(!m)return;addEventListener('load',()=>setTimeout(()=>{const L=(...a)=>console.log('R '+a.join(' '));

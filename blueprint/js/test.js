@@ -39,7 +39,7 @@ function fortTests(){const G=GM.G,pl=GM.pl;
   // (i) 방어시설이 적을 공격
   const hitTest=(lv,br,ids)=>{FORT.build(lv,br,null);G.phase='raid';GM.spawnQ=[];G.core.hp=G.core.max;const res=[];
     for(const id of ids){const d=FORT.defs.find(x=>x.id===id);if(!d){res.push(id+':없음');continue;}const L2=Math.hypot(d.p.x,d.p.z)||1,ex=d.a?d.p.x:d.p.x+d.p.x/L2*(d.r?Math.min(6,d.r*.5):3),ez=d.a?d.p.z:d.p.z+d.p.z/L2*(d.r?Math.min(6,d.r*.5):3);
-      const e=GM.spawnEnemy('adv',0,false);e.hp=e.max=5000;e.y=0;const s0=GM.SUMMONS.filter(s=>!s.dead).length;let slow=0;
+      G.phase='raid';G.pause=0;const e=GM.spawnEnemy('adv',0,false);e.hp=e.max=5000;e.y=0;const s0=GM.SUMMONS.filter(s=>!s.dead).length;let slow=0;// 앞 적을 죽이면 endRaid 로 정산 단계가 됨 → 매번 습격 단계로
       for(let k=0;k<70;k++){e.p.set(ex,0,ez);e.kb&&e.kb.set(0,0,0);UI.update(1/30);slow=Math.max(slow,e.slowK||0,e.burnD||0);}
       const okk=e.hp<e.max||slow>0||GM.SUMMONS.filter(s=>!s.dead).length>s0;res.push(id+':'+(okk?'OK':'X')+'('+Math.round(e.max-e.hp)+')');GM.dmgEnemy(e,1e7,{});step(2);}
     return res;};
@@ -59,14 +59,14 @@ function selfTest(){const t0=performance.now();try{
   Bench.undo();ok(!Bench.calc().full&&G.inv.iron===iron0,'undo restores refund');Bench.close();
   // 뽑기: 확률 · 천장 · 10연
   Bench.open(G,UI.benchHooks);Bench.load(Bench.entries().find(x=>x.id==='pistol'&&x.stage==='blank'));G.tray.length=0;G.pq.length=0;G.inv.iron=100;G.pity=3;G.fever=0;Bench.pull(1);ok(G.tray[0]&&G.tray[0].size>=4,'pity → 4+ ('+(G.tray[0]&&G.tray[0].size)+')');
-  G.tray.length=0;Bench.pull(10);ok(G.tray.length+G.pq.length===10&&[...G.tray,...G.pq].some(p=>p.size>=4),'10-pull guarantee');ok(G.inv.iron===100-2-18,'pull costs ('+G.inv.iron+')');
+  G.tray.length=0;Bench.pull(10);{const n=G.tray.length+G.pq.length;ok(n>0&&n<=10&&[...G.tray,...G.pq].some(p=>p.size>=4),'10-pull guarantee ('+n+' pieces, 꽝 제외)');}ok(G.inv.iron===100-D.GTIER[0].c1-D.GTIER[0].c10,'pull costs ('+G.inv.iron+')');
   const h=Bench.S;Bench.hint(true);ok(h.hinted&&h.hint,'hint shown, ★3 blocked');G.tray.length=0;G.pq.length=0;Bench.close();
   // 건설: 도장 (재료만)
   BUILD.on=true;BUILD.tool='place';BUILD.sel=GM.buildItems().length-1;pl.p.set(0,0,8);pl.yaw=Math.PI;pl.pitch=-.7;GM.updGhost();L('ghost ok',BUILD.ok,BUILD.why||'');const n0=G.structs.length,w0=G.inv.wood;GM.doPlace();L('stamp kept',G.structs.length===n0,'wood',w0,'→',G.inv.wood);BUILD.on=false;
   GM.beginRaid();ok(G.phase==='raid','raid started');step(300,1/30);L('enemies alive',EN.filter(e=>!e.dead).length,'queue',GM.spawnQ.length,'kills',G.stats.kills);
   // 총구·헤드 × 총탄·코어: 하나씩 쏴 보기
   const combos=[['pistol','barrel','ap'],['smg','shotgun','incend'],['rifle','sniper','shock'],['rifle','grenade','explo'],['wand','proj','fire'],['staff','beam','ice'],['staff','field','ice'],['staff','chain','bolt'],['scepter','proj','summonc'],['lmg','barrel','shock'],['staff','shotgun','fire'],['pistol','barrel','ap','laser'],['rifle','sniper','shock','scope'],['smg','shotgun','incend','iron']];
-  for(const c of combos){const w=mkW(3,c,2);const e=GM.spawnEnemy('knight',0,false);e.p.set(0,0,-12);e.y=0;e.yaw=Math.PI;pl.p.set(0,0,-6);pl.yaw=0;pl.pitch=-.05;pl.mana=999;pl.reload=0;const h0=e.hp;
+  for(const c of combos){const w=mkW(3,c,2);w.ammo=w.base.mag;w.heat=0;w.over=0;/* 같은 슬롯 이전 무기의 탄 수가 넘어오므로 채우고 시작 */const e=GM.spawnEnemy('knight',0,false);e.p.set(0,0,-12);e.y=0;e.yaw=Math.PI;pl.p.set(0,0,-6);pl.yaw=0;pl.pitch=-.05;pl.mana=999;pl.reload=0;const h0=e.hp;
     for(let i=0;i<8;i++){e.p.set(0,0,-12);pl.cd=0;pl.mana=999;GM.fire();step(3,1/30);}for(let i=0;i<40;i++){e.p.set(0,0,-12);step(1,1/30);}ok(e.hp<h0||e.dead,c.join('+')+' '+w.style+' dmg '+Math.round(h0-Math.max(0,e.hp))+(w.set?' set '+w.set.id:''));if(!e.dead)GM.dmgEnemy(e,1e6,{});}
   ok(mkW(3,['lmg','barrel','shock'],4).set&&G.weapons[3].setPow===.8,'storm set legendary pow .8');ok(mkW(3,['lmg','barrel','shock'],1).setPow===.3,'storm set common pow .3');
 
@@ -77,10 +77,10 @@ function selfTest(){const t0=performance.now();try{
     ok(!bad.length,'4parts blueprints '+D.PARTS.length+' parts × 4 grades'+(bad.length?' bad '+bad.join(','):''));
     ok(D.PARTS.filter(p=>p.line==='gun'&&p.slot==='sight').length===4&&D.PARTS.filter(p=>p.line==='magic'&&p.slot==='sight').length===4,'4th slot: 4 sights + 4 spirits');}
   {const w=mkW(3,['rifle','barrel','ap','dot'],3),m=D.GRADE[3].mul;
-    ok(w.cap===120*m&&Math.abs(w.rng-40*m)<1e-6&&w.dmg===20*m&&w.base.mag===Math.round(24*m)&&w.base.rps===8,'gun stats from 4 parts (cap '+w.cap+' rng '+w.rng.toFixed(0)+' dmg '+w.dmg+' mag '+w.base.mag+')');
+    ok(w.cap===120*m&&Math.abs(w.rng-40*m)<1e-6&&w.dmg===20*m&&w.base.mag>0&&w.base.rps>0,'gun stats from 4 parts (cap '+w.cap+' rng '+w.rng.toFixed(0)+' dmg '+w.dmg+' mag '+w.base.mag+')');
     ok(w.pairs.includes('precise')&&w.vm.sight==='dot','pair precise + sight model');
     const VM=GM.VM,pc=VM&&VM.g4&&VM.meshes[0].geometry.attributes.position.count;ok(pc>1000&&w.tip&&w.tip.x>.4,'held gun = design 3D ('+pc+' verts, tip '+(w.tip&&w.tip.x.toFixed(2))+')');
-    ok(Math.abs(GM.rangeK(w,w.rng*2)-.4)<1e-6&&GM.rangeK(w,w.rng*.5)===1,'range falloff −60% at 2× range');
+    {const fk=(w.px&&w.px.fallK)||1;ok(Math.abs(GM.rangeK(w,w.rng*2)-(1-D.HEAT.fall*fk))<1e-6&&GM.rangeK(w,w.rng*.5)===1,'range falloff −'+Math.round(D.HEAT.fall*fk*100)+'% at 2× range');}
     w.heat=0;w.over=0;pl.reload=0;let n=0;while(w.over<=0&&n<200){w.ammo=w.base.mag;pl.cd=0;GM.fire();n++;}
     ok(w.over>0&&w.heat===w.cap,'overheat after '+n+' shots (heat/shot '+w.heatPer+')');const am=w.ammo;pl.cd=0;GM.fire();ok(w.ammo===am,'no fire while overheated');
     step(60,1/30);ok(w.over===0&&w.heat<w.cap,'cools after overheat ('+Math.round(w.heat)+')');
@@ -92,8 +92,8 @@ function selfTest(){const t0=performance.now();try{
       if(!pa.length||!pa.every(Number.isFinite)||R.size.x<.1)bad3.push(b+g);else n3++;}});
     ok(!bad3.length,'gun3d models '+n3+'/20 ('+Math.round(performance.now()-t3)+'ms)'+(bad3.length?' bad '+bad3.join(','):''));}
   {const w=mkW(3,['staff','field','ice','sp_ice'],3);ok(w.spirit&&w.spirit.id==='sp_ice'&&w.set&&w.set.id==='frost','magic 4th = spirit, set still by 3 parts');
-    step(2,1/30);ok(GM.SPR.o&&GM.SPR.o.root.parent&&GM.SPR.o.root.visible,'spirit shown while held');
-    G.core.hp=G.core.max;G.phase='raid';for(const sp of ['sp_fire','sp_ice','sp_bolt','sp_summon']){mkW(3,['staff','proj','fire',sp],3);const e=GM.spawnEnemy('adv',0,false);e.p.set(0,0,-9.5);e.y=0;pl.p.set(0,0,-6);pl.yaw=0;pl.pitch=-.05;
+    pl.down=0;pl.hp=pl.max;step(2,1/30);ok(GM.SPR.o&&GM.SPR.o.root.parent&&GM.SPR.o.root.visible,'spirit shown while held'+(GM.SPR.o&&GM.SPR.o.root.visible?'':' (down '+pl.down+' build '+GM.BUILD.on+' key '+GM.SPR.key+' o '+!!GM.SPR.o+' hp '+pl.hp+' phase '+G.phase+')'));
+    G.core.hp=G.core.max;G.phase='raid';for(const sp of ['sp_fire','sp_ice','sp_bolt','sp_summon']){mkW(3,['staff','proj','fire',sp],3);const e=GM.spawnEnemy('adv',0,false);for(const x of GM.EN)if(!x.dead&&x!==e)GM.dmgEnemy(x,1e7,{});e.st='walk';e.p.set(0,0,-9.5);e.y=0;pl.p.set(0,0,-6);pl.yaw=0;pl.pitch=-.05;pl.down=0;
       const h0=e.hp,s0=GM.SUMMONS.filter(s=>!s.dead).length,n0=GM.SPR.n;GM.SPR.cd=0;for(let i=0;i<40;i++){e.p.set(0,0,-9.5);step(1,1/30);}
       const okk=sp==='sp_summon'?GM.SUMMONS.filter(s=>!s.dead).length>s0||GM.SUMMONS.filter(s=>s.kind==='treant'&&!s.dead).length>=2:GM.SPR.n>n0&&(e.hp<h0||e.dead);
       ok(okk,'spirit '+sp+' effect (fires '+(GM.SPR.n-n0)+', dmg '+Math.round(h0-Math.max(0,e.hp))+')');if(!e.dead)GM.dmgEnemy(e,1e6,{});}

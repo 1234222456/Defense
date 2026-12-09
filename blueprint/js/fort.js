@@ -6,7 +6,7 @@ if(!window.GB||!GB.paintFort||!window.GV||!GV.ALB)return null;
 const {V3,CS,SUB,F,NX,NY,NZ,OX,OZ,CVOX,CMAT,CHP,CMAX,CFL,CMI,CMATS,FL,ci,inC}=W,TAU=Math.PI*2,HS=location.hash;
 const K=[0,3,2,2,2,1];// 칠 칸 = K × 복셀(1/12m): 1단계 0.25m · 2~4단계 0.17m · 5단계 0.083m
 /* ---------- 팔레트: GV 재료 → W.MI/W.ALB (복셀값 = 재료×4+톤+1 이 255를 넘지 않게 63칸까지) ---------- */
-const REUSE=new Set('stone mortar wood plank iron dirt grass leaf bark'.split(' ')),FOLD={rubber:'blk',polyb:'blk',leather:'bark',snow:'lime',water:'glass',tOrange:'acc4'};
+const REUSE=new Set('stone mortar wood plank iron dirt grass leaf bark'.split(' ')),FOLD={rubber:'blk',polyb:'blk',leather:'bark',snow:'lime',water:'glass',tOrange:'acc4',graphite:'gun',fde:'dirt',dark:'iron',slate:'gun'};// graphite·fde·dark·slate: 색 차이 6~8로 거의 같음 → 새 재료 6종이 들어와도 63칸 안에
 const CATM={W:'wood',S:'stone',I:'iron',M:'stone'},AI=[],CAT=[];
 function aIdx(gi){let a=AI[gi];if(a!=null)return a;const n0=GV.MATS[gi-1],n=FOLD[n0]||n0;
   if(REUSE.has(n))a=W.MI[n];else{const key='g_'+n;a=W.MI[key];if(a==null){if(W.ALB.length>=63){console.log('ERR 팔레트 63칸 초과: '+n);a=W.MI.stone;}else{a=W.ALB.length;W.MI[key]=a;W.ALB.push(GV.ALB[GV.MATS.indexOf(n)+1]);}}}
