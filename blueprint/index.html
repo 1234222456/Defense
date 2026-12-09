@@ -19,6 +19,8 @@ canvas#c{display:block;position:fixed;inset:0;width:100%;height:100%;image-rende
 #hm{left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;opacity:0;z-index:2}#hm.kill{transform:scale(1.5)}#hm.kill g{stroke:#ff5a4e}#hm.hs{transform:scale(1.25)}#hm.hs g{stroke:#7fe3d6}
 #hdir{left:50%;top:50%;width:0;height:0;opacity:0;transition:opacity .3s;z-index:2}
 #hdir::before{content:'';position:absolute;left:-14px;top:-130px;border:14px solid transparent;border-bottom:22px solid rgba(240,60,40,.85)}
+#amb{left:50%;top:50%;width:0;height:0;opacity:0;transition:opacity .3s;z-index:2}#amb i{position:absolute;left:-20px;top:-168px;width:40px;height:30px;background:#ff7a30;clip-path:polygon(50% 0,100% 100%,0 100%);filter:drop-shadow(0 0 6px #ff4020);animation:ambp .5s steps(2) infinite}#amb span{position:absolute;left:-40px;top:-134px;width:80px;text-align:center;font-size:12px;color:#ffb080;text-shadow:1px 1px 0 #000}@keyframes ambp{50%{transform:translateY(-6px)}}
+#dn .rush{color:#ff3a2a;font-size:34px;text-shadow:3px 3px 0 #000}
 #hurt{inset:0;opacity:0;box-shadow:inset 0 0 120px 30px rgba(220,30,20,.9);z-index:3}
 #vig{inset:0;opacity:0;transition:opacity .3s;z-index:3}
 #flash{inset:0;opacity:0;transition:opacity .08s;z-index:3;mix-blend-mode:screen}
@@ -233,7 +235,7 @@ body.touch.portrait:not(.inmenu) #rot{display:flex}
 <canvas id="c"></canvas>
 <div id="xh" class="ov"></div>
 <svg id="hm" class="ov" viewBox="0 0 24 24"><g stroke="#fff" stroke-width="3"><path d="M3 3l5 5M21 3l-5 5M3 21l5-5M21 21l-5-5"/></g></svg>
-<div id="hdir" class="ov"></div><div id="hurt" class="ov"></div><div id="lowhp" class="ov"></div><div id="vig" class="ov"></div><div id="flash" class="ov"></div>
+<div id="hdir" class="ov"></div><div id="amb" class="ov"><i></i><span id="ambT"></span></div><div id="hurt" class="ov"></div><div id="lowhp" class="ov"></div><div id="vig" class="ov"></div><div id="flash" class="ov"></div>
 <div id="dn" class="ov"></div><div id="perf" class="ov"></div>
 <div id="tc"><div id="stkH"><span>이동</span></div><div id="stkB"><div id="stkK"></div></div>
  <div class="tb" id="bFireL"><i>✹</i>사격</div><div class="tb" id="bFire"><i>✹</i>사격</div><div class="tb" id="bJmp"><i>▲</i>점프</div><div class="tb" id="bRel"><i>↻</i>장전</div><div class="tb" id="bAds"><i>◎</i>조준</div>
@@ -267,7 +269,7 @@ body.touch.portrait:not(.inmenu) #rot{display:flex}
 <div class="pan" id="over"><div class="box"><h1 id="oTitle"></h1><p id="oBody2"></p><button class="mb go" id="oMenu">메뉴로</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/data.js"></script><script src="js/parts.js"></script><script src="js/vox_base.js"></script><script src="js/vox.js"></script><script src="js/world.js"></script><script src="js/env.js"></script><script src="js/gv_base.js"></script><script src="js/base3d.js"></script><script src="js/fort.js"></script><script src="js/gun3d.js"></script>
-<script src="js/bench.js"></script><script src="js/game.js"></script><script src="js/feel.js"></script><script src="js/face.js"></script><script src="js/sys.js"></script><script src="js/juice.js"></script>
+<script src="js/bench.js"></script><script src="js/gacha3d.js"></script><script src="js/game.js"></script><script src="js/feel.js"></script><script src="js/face.js"></script><script src="js/sys.js"></script><script src="js/juice.js"></script>
 <script>/* 점검용 스크립트는 #test · #shot · #walk 주소일 때만 불러옴 */if(/test|shot|walk/.test(location.hash))for(const f of ['test','probe'])document.write('<script src="js/'+f+'.js"><\/script>');</script>
 <script>UI.boot();</script>
 </body></html>
