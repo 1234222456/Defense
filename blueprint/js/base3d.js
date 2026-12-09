@@ -88,7 +88,7 @@ function wall(L,t,s,ports){const c=L.c;
   if(t===5){const H=3.6,d=.4;
     L.fill(0,0,-.5,s,1.0,.62,(x,y,z)=>y+z>1.42?null:'concrete');// 기단, 바깥 모서리 45°
     L.fill(0,1.0,-d,s,H,d,skin5(c,1.5,H,d,0));L.box(0,H,-d,s,H+.08,-d+.12,'graphite');
-    for(const x of [1.5,4.5]){L.post(x,-.25,.03,H,H+.55,'graphite');L.box(x-.09,H+.55,-.33,x+.09,H+.68,-.1,'bone');L.box(x-.04,H+.58,-.1,x+.04,H+.65,-.07,'glass');}// 감시 카메라
+    for(const x of [s*.25,s*.75]){L.post(x,-.25,.03,H,H+.55,'graphite');L.box(x-.09,H+.55,-.33,x+.09,H+.68,-.1,'bone');L.box(x-.04,H+.58,-.1,x+.04,H+.65,-.07,'glass');}// 감시 카메라
     for(const xp of ports)L.fill(xp-.75,1.05,-d-.01,xp+.75,2.05,.62,(x,y,z)=>{const dx=Math.abs(x-xp),dy=Math.abs(y-1.55),k=clamp((z+d)/(2*d),0,1);
       if(dx<.58-k*.06&&dy<.3-k*.03)return 0;if(z<=d)return null;const e=z-d;return dx<.74-e*.8&&dy<.48-e*.8?'graphite':null;});}}
 
@@ -340,8 +340,9 @@ function wire(L,t){const st=t>=5?'graphite':t>=3?(t===4?'blk':'iron'):'wood',w=t
   const coil=(y0,r)=>{for(let x=.05;x<len;x+=.18){const P=[];for(let i=0;i<=8;i++){const a=i/8*TAU;P.push([x+i/8*.18,y0+Math.sin(a)*r,Math.cos(a)*r]);}for(let i=1;i<P.length;i++)L.seg(P[i-1],P[i],.012,w);}};
   coil(.42,.36);if(t>=4)coil(.95,.28);if(t===5)L.box(1.45,.3,.36,1.55,.42,.38,'acc5');}
 function wallOut(t){return [0,.22,.24,.47,.19,.42][t];}
-function armor(L,t){wall(L,t,6,[2,4]);const z=wallOut(t),pm=t>=5?'graphite':t>=3?'blk':'iron',H=WH[t];
-  L.fill(.2,.9,z,5.8,H-.25,z+.07,(x,y)=>{if([2,4].some(p=>Math.abs(x-p)<.62)&&y>1.2&&y<1.9)return null;const u=((x-.2)/1.4)%1;if(u<.012/1.4*20&&L.c<.1)return 0;
+let SW=6;const PORTS=s=>s>=8?[s/2-2,s/2,s/2+2]:[s/2-1,s/2+1];// 총안 자리
+function armor(L,t){const pp=PORTS(SW);wall(L,t,SW,pp);const z=wallOut(t),pm=t>=5?'graphite':t>=3?'blk':'iron',H=WH[t];
+  L.fill(.2,.9,z,SW-.2,H-.25,z+.07,(x,y)=>{if(pp.some(p=>Math.abs(x-p)<.62)&&y>1.2&&y<1.9)return null;const u=((x-.2)/1.4)%1;if(u<.012/1.4*20&&L.c<.1)return 0;
     const rx=((x-.2)/.35)%1,ry=((y-.9)/.5)%1;return L.c<=.1&&(rx<.12||rx>.88)&&(ry<.1||ry>.9)?'steel':pm;});}
 /* 마법 계열 방어물: 창의적 (화염 지대 · 화염 탑 · 서리 결정) */
 // 불꽃: 아래 빨강 → 주황 → 위 노랑, 고정 무늬 (반짝임·발광 없음)
@@ -438,11 +439,11 @@ function makeBP(P,t,holes){const MS=GV.MATS,X=[],Y=[],Z=[],C=[],cz=P.c;let b=[1e
 
 /* ===== 기지 배치 ===== */
 // k = 오브젝트 단독 보기 칸 배율 (작은 시설은 칸을 반으로 — 총처럼 크기 대비 칸 수 사다리)
-const OBJ={wall:{f:(L,t,br)=>(isM(br,t)?mwall:wall)(L,t,6,[2,4]),k:1},gate:{f:(L,t,br)=>(isM(br,t)?mgate:gate)(L,t,6),k:1},tower:{f:(L,t,br)=>(isM(br,t)?mtower:tower)(L,t),k:1},core:{f:(L,t,br)=>(isM(br,t)?mcore:core)(L,t),k:.6},
+const OBJ={wall:{f:(L,t,br)=>(isM(br,t)?mwall:wall)(L,t,SW,PORTS(SW)),k:1},gate:{f:(L,t,br)=>(isM(br,t)?mgate:gate)(L,t,SW),k:1},tower:{f:(L,t,br)=>(isM(br,t)?mtower:tower)(L,t),k:1},core:{f:(L,t,br)=>(isM(br,t)?mcore:core)(L,t),k:.6},
  mg:{f:mgnest,k:.5},battery:{f:battery,k:.75},bench:{f:bench,k:.5},ammo:{f:ammo,k:.5},repair:{f:repair,k:.5},store:{f:store,k:.5},
  wire:{f:wire,k:.5},armor:{f:armor,k:1},fireground:{f:fireground,k:.6},firetower:{f:firetower,k:.8},frost:{f:frost,k:.6},well:{f:well,k:.5},ward:{f:ward,k:.5},tree:{f:ltree,k:.5},library:{f:library,k:.5},circle:{f:circle,k:.75},
  trap:{f:trap,k:.6},sentry:{f:sentry,k:.6},radar:{f:radar,k:.5}};
-function layout(lv,br,cus){br=lv<2?"gun":br||"gun";const mg0=br==="magic";const n=lv+3,s=6,R=s/(2*Math.sin(Math.PI/n)),A=R*Math.cos(Math.PI/n),th0=Math.PI/2+Math.PI/n,V=[];
+function layout(lv,br,cus){br=lv<2?"gun":br||"gun";const mg0=br==="magic";const n=lv+3,s=6+Math.max(0,Math.min(2,(cus&&cus.ex)|0)),R=s/(2*Math.sin(Math.PI/n)),A=R*Math.cos(Math.PI/n),th0=Math.PI/2+Math.PI/n,V=[];
   for(let k=0;k<n;k++){const a=th0-k*TAU/n;V.push([R*Math.cos(a),R*Math.sin(a),a]);}
   const amen=(mg0?['bench','well','tree','library','well']:['bench','ammo','repair','store','radar']).slice(0,Math.max(1,lv)),cnt=lv,AM=[],sp=TAU*.72/Math.max(cnt,2)*(cnt>1?1:0);
   for(let j=0;j<cnt;j++){const p=-Math.PI/2+(j-(cnt-1)/2)*sp,r=A*.56;AM.push({id:amen[j%amen.length],x:r*Math.cos(p),z:r*Math.sin(p),a:p+Math.PI/2});}
@@ -454,21 +455,22 @@ function layout(lv,br,cus){br=lv<2?"gun":br||"gun";const mg0=br==="magic";const 
     corner.forEach((d,k)=>{const o=cus.c&&cus.c[k];if(o&&ok(o,S.c))corner[k]=o;});
     for(let k=1;k<=out;k++){const o=cus.o&&cus.o[k];if(o==='none')outs[k]=null;else if(o&&ok(o,S.o))outs[k]=o;}
     AM.forEach((m,j)=>{const o=cus.a&&cus.a[j];if(j>0&&o&&ok(o,S.a))m.id=o;});}
-  return {lv,br,n,s,R,A,th0,V,AM,corner,mg,port,out,outs,frostN,armorN,ports:2*(n-1)};}
+  return {lv,br,n,s,R,A,th0,V,AM,corner,mg,port,out,outs,frostN,armorN,ports:PORTS(s).length*(n-1)};}
 const inPoly=(Lo,x,z)=>{for(let k=0;k<Lo.n;k++){const f=Lo.th0-(k+.5)*TAU/Lo.n;if(x*Math.cos(f)+z*Math.sin(f)>Lo.A)return false;}return true;};
 const CF=[0,.25,.2,.16,.14,.12],CO=[0,.2,.14,.1,.075,.06];
 const cache=new Map();
 function finish(P,t,key,extra){const t0=performance.now(),r=mesh(P.M,t,P.c);r.geo.computeBoundingBox();const bb=r.geo.boundingBox,ctr=new THREE.Vector3(),sz=new THREE.Vector3();bb.getCenter(ctr);bb.getSize(sz);
   const out=Object.assign({geo:r.geo,size:sz,ctr,min:bb.min.clone(),vox:r.vox,tris:r.tris,c:P.c},extra||{});if(cache.size>40){const k0=cache.keys().next().value;cache.get(k0).geo.dispose();cache.delete(k0);}cache.set(key,out);return out;}
 // 칠하기만 (붓 P와 배치 Lo 반환). cc = 칸 크기(없으면 CF). 게임(alpha/fort.js)은 이 결과를 칸 틀로 옮겨 쓴다
-function paintFort(lv,br,cus,cc){const Lo=layout(lv,br,cus),t=lv,M=Lo.br==='magic',P=Painter(t,cc||CF[t]),c=P.c,R=Lo.R;look(P,cus);
+function paintFort(lv,br,cus,cc){const Lo=layout(lv,br,cus);SW=Lo.s;try{return paintFort0(Lo,lv,br,cus,cc);}finally{SW=6;}}
+function paintFort0(Lo,lv,br,cus,cc){const t=lv,M=Lo.br==='magic',P=Painter(t,cc||CF[t]),c=P.c,R=Lo.R;look(P,cus);
   // 안뜰 바닥 (두 칸)
   P.fill(-R,-2*c,-R,R,0,R,(x,y,z)=>{if(!inPoly(Lo,x,z))return null;const top=y>-c;
     if(t===1)return 'dirt';if(M){if(t===2)return hash(Math.floor(x/.6)+99,Math.floor(z/.6)+99)%3===0?'grass':'dirt';if(t===5)return hash(Math.floor(x/.9)+99,Math.floor(z/.9)+99)%4===0&&top?'lime':'grass';const v=blk(c,'lime',1.1,1.1)(x+50,z+50);return top?v:'lime';}if(t===2)return hash(Math.floor(x/.5)+99,Math.floor(z/.5)+99)%5===0?'stone2':'dirt';
     if(t<5){const v=blk(c,'stone2',.9,.9)(x+50,z+50);return top?v:'stone2';}
     return top&&(((x/2)%1+1)%1<c/2*1.05||((z/2)%1+1)%1<c/2*1.05)?'concrete':'concrete2';});
   for(let k=0;k<Lo.n;k++){const [x0,z0]=Lo.V[k],[x1,z1]=Lo.V[(k+1)%Lo.n],a=Math.atan2(z1-z0,x1-x0),L=Lc(P,x0,z0,a);if(k===0)OBJ.gate.f(L,t,Lo.br);else if(k<=Lo.armorN)armor(L,t);else OBJ.wall.f(L,t,Lo.br);
-    const oid=Lo.outs[k];if(oid)OBJ[oid].f(L.sub(oid==='wire'?1.5:3,2.3),t);if(k===0)for(let i=0;i<Lo.frostN;i++)frost(L.sub(i?5.6:.4,2.4),t);
+    const oid=Lo.outs[k];if(oid)OBJ[oid].f(L.sub(oid==='wire'?Lo.s/2-1.5:Lo.s/2,2.3),t);if(k===0)for(let i=0;i<Lo.frostN;i++)frost(L.sub(i?Lo.s-.4:.4,2.4),t);
     if(k>0&&k<=Lo.mg)OBJ[Lo.port].f(L.sub(2,-1.35),t,Lo.br);}
   Lo.V.forEach(([x,z,th],k)=>OBJ[Lo.corner[k]].f(Lc(P,x,z,th-Math.PI/2),t,Lo.br));
   for(const m of Lo.AM)OBJ[m.id].f(Lc(P,m.x,m.z,m.a),t,Lo.br);

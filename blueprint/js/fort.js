@@ -90,8 +90,8 @@ function mkDefs(R){const Lo=R.Lo,lv=R.lv,mg0=R.br==='magic',{loc}=geom(Lo),out=[
   const add=(id,x,z,y,o)=>{const sp=SPEC[id];if(!sp)return;out.push(Object.assign({id,p:new V3(x,y,z),cd:Math.random(),acc:0,mul},sp,o||{}));};
   Lo.V.forEach(([x,z],k)=>{const id=Lo.corner[k];if(id==='tower'){if(mg0&&lv>=5)add('tree5',x,z,1);return;}add(id,x,z,(MUZ[id]||[0,1,1,1,1,1])[lv]||2);});
   for(let k=1;k<=Lo.mg;k++){const [x,z]=loc(k,2,-1.35);add(Lo.port,x,z,Lo.port==='mg'?MUZ.mg[lv]:1);}
-  for(let k=1;k<Lo.n;k++){const id=Lo.outs[k];if(!id)continue;const [x,z]=loc(k,3,2.3),[ax,az]=loc(k,1.5,2.3),[bx,bz]=loc(k,4.5,2.3);add(id,x,z,.3,{a:[ax,az],b:[bx,bz]});}
-  for(let i=0;i<Lo.frostN;i++){const [x,z]=loc(0,i?5.6:.4,2.4);add('frost',x,z,.5);}
+  for(let k=1;k<Lo.n;k++){const id=Lo.outs[k];if(!id)continue;const h=Lo.s/2,[x,z]=loc(k,h,2.3),[ax,az]=loc(k,h-1.5,2.3),[bx,bz]=loc(k,h+1.5,2.3);add(id,x,z,.3,{a:[ax,az],b:[bx,bz]});}
+  for(let i=0;i<Lo.frostN;i++){const [x,z]=loc(0,i?Lo.s-.4:.4,2.4);add('frost',x,z,.5);}
   DEFS=out;AMS=Lo.AM.map(a=>({id:a.id,x:a.x,z:a.z,cd:0}));nearAm=null;}
 const segD=(p,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],L=dx*dx+dz*dz||1,t=Math.max(0,Math.min(1,((p.x-a[0])*dx+(p.z-a[1])*dz)/L));return Math.hypot(p.x-a[0]-dx*t,p.z-a[1]-dz*t);};
 function nearE(p,r){let best=null,bd=r;for(const e of GM.EN){if(e.dead||e.st==='tunnel')continue;const d=Math.hypot(e.p.x-p.x,e.p.z-p.z);if(d<bd){bd=d;best=e;}}return best;}
@@ -187,31 +187,33 @@ function grow(lv,br){const G=GM.G;return build(lv,br,G.base?G.base.cus:null,{kee
 function choose(br,lv){grow(lv||Math.max(2,lvOfWave(GM.G.wave)),br);UI.banner('기지 증축 — '+(br==='magic'?'마법':'화기')+' 계열 '+GM.G.base.lv+'단계','#c8a060');UI.save();}
 /* ---------- 자리 ---------- */
 function spawn(){const A=GM.G.base?paint(GM.G.base.lv,GM.G.base.br,GM.G.base.cus).Lo.A:3;return [0,0,Math.min(A*.55,A-1.2)];}
-function portView(k,j,zl){const R=paint(GM.G.base.lv,GM.G.base.br,GM.G.base.cus),{nrm,loc}=geom(R.Lo),[x,z]=loc(k,j?4:2,zl||-1.0),[nx,nz]=nrm[k];
+const PORTS=s=>s>=8?[s/2-2,s/2,s/2+2]:[s/2-1,s/2+1];// base3d 와 같은 총안 자리
+function portView(k,j,zl){const R=paint(GM.G.base.lv,GM.G.base.br,GM.G.base.cus),{nrm,loc}=geom(R.Lo),pp=PORTS(R.Lo.s),[x,z]=loc(k,pp[Math.min(j|0,pp.length-1)],zl||-1.0),[nx,nz]=nrm[k];
   return {p:new V3(x,0,z),eye:new V3(x,1.55,z),dir:new V3(nx,0,nz),yaw:Math.atan2(-nx,-nz)};}
-function wallCell(){const R=paint(GM.G.base.lv,GM.G.base.br,GM.G.base.cus),{loc}=geom(R.Lo),[mx,mz]=loc(1,3,0),c0=[w2c(mx),w2c(mz)];let best=null,bd=1e9;
+function wallCell(){const R=paint(GM.G.base.lv,GM.G.base.br,GM.G.base.cus),{loc}=geom(R.Lo),[mx,mz]=loc(1,R.Lo.s/2,0),c0=[w2c(mx),w2c(mz)];let best=null,bd=1e9;
   for(let z=c0[1]-4;z<=c0[1]+4;z++)for(let x=c0[0]-4;x<=c0[0]+4;x++){if(!inC(x,1,z))continue;const i=ci(x,1,z);if(!CMAT[i]||!(CFL[i]&FL.fort)||(CFL[i]&FL.door))continue;const d=Math.hypot(x-c0[0],z-c0[1]);if(d<bd){bd=d;best=[x,1,z];}}return best;}
-function start(){const m=HS.match(/lv=([1-5])(?:,(gun|magic))?(?:,fl([23]))?/);return m?[+m[1],m[2]||'gun',m[3]?{fl:+m[3]}:null]:[1,'gun',null];}
+function start(){const m=HS.match(/lv=([1-5])(?:,(gun|magic))?/);if(!m)return [1,'gun',null];const f=HS.match(/fl([23])/),e=HS.match(/ex([12])/),c={};if(f)c.fl=+f[1];if(e)c.ex=+e[1];return [+m[1],m[2]||'gun',f||e?c:null];}
 /* ---------- 기지 도면 패널 (H): 슬롯 교체 · 도색 · 포인트 색 · 깃발 문양. 변 수와 칸 수는 그대로 ---------- */
 const CAMO=[['base','기본'],['desert','사막'],['forest','숲'],['urban','도시'],['night','야간']],ACC=[['tier','단계 색'],['acc2','파랑'],['acc3','보라'],['acc4','주황'],['acc5','분홍'],['red','빨강']],EMB=[['none','없음'],['star','별'],['stripe','사선 띠'],['chevron','갈매기'],['circle','원']];
 let pan=null;
 // 층 올리는 값 (한 층씩 누적). 내리면 돌려받지 않음
+const EXC=[null,{wood:80,stone:50},{wood:150,stone:100,iron:40}],EXN=['6m','7m','8m · 총안 3개'];
 const FLC=[null,{wood:50,stone:30},{wood:100,stone:60,iron:30}],MATN={wood:'나무',stone:'돌',iron:'철'},costTxt=c=>Object.keys(c).map(m=>(MATN[m]||m)+' '+c[m]).join('·');
 function panel(){const G=GM.G;if(!G.base)return;if(pan&&pan.classList.contains('open')){UI.openPan(null);return;}if(G.phase!=='build'){UI.toast('기지 도면은 빌드 시간에만');return;}
   if(!pan){pan=document.createElement('div');pan.className='pan';pan.id='basePan';pan.innerHTML='<div class="box"><h1>기지 도면</h1><p id="bpInfo"></p><div id="bpBody" style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:13px"></div><button class="mb go" id="bpOk">적용 — 다시 짓기</button><button class="mb" id="bpX">닫기</button></div>';document.body.appendChild(pan);
     pan.querySelector('#bpX').onclick=()=>UI.openPan(null);pan.querySelector('#bpOk').onclick=applyPanel;}
   const b=G.base,Lo=paint(b.lv,b.br,b.cus).Lo,cus=b.cus||{},S=GB.SLOT[Lo.br],ok=id=>GB.UNL[id]<=b.lv,sel=(id,opts,v)=>`<select data-k="${id}" style="font:inherit;background:#2a1e32;color:inherit;border:2px solid #4e3a5a;min-height:32px">${opts.map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('')}</select>`;
-  let h=`<span>층수</span>${sel('fl',FLC.map((c,f)=>[String(f+1),(f+1)+'층'+(c?' — '+costTxt(c):'')]),String(cus.fl||1))}<span>도색</span>${sel('camo',CAMO,cus.camo||'base')}<span>포인트 색</span>${sel('acc',ACC,cus.acc||'tier')}<span>깃발 문양</span>${sel('emb',EMB,cus.emb||'none')}`;
+  let h=`<span>넓이</span>${sel('ex',EXC.map((c,e)=>[String(e),'한 변 '+EXN[e]+(c?' — '+costTxt(c):'')]),String(cus.ex||0))}<span>층수</span>${sel('fl',FLC.map((c,f)=>[String(f+1),(f+1)+'층'+(c?' — '+costTxt(c):'')]),String(cus.fl||1))}<span>도색</span>${sel('camo',CAMO,cus.camo||'base')}<span>포인트 색</span>${sel('acc',ACC,cus.acc||'tier')}<span>깃발 문양</span>${sel('emb',EMB,cus.emb||'none')}`;
   Lo.corner.forEach((id,k)=>{h+=`<span>모서리 ${k+1}</span>${sel('c'+k,S.c.filter(ok).map(x=>[x,nm(x,Lo.br)]),id)}`;});
   for(let k=1;k<=Lo.out;k++)h+=`<span>벽 바깥 ${k}</span>${sel('o'+k,[['none','비움']].concat(S.o.filter(ok).map(x=>[x,nm(x,Lo.br)])),Lo.outs[k]||'none')}`;
   Lo.AM.forEach((m,j)=>{if(j>0)h+=`<span>안뜰 ${j+1}</span>${sel('a'+j,S.a.filter(ok).map(x=>[x,nm(x,Lo.br)]),m.id)}`;});
   pan.querySelector('#bpInfo').textContent=`${Lo.br==='magic'?'마법':'화기'} 계열 ${b.lv}단계 · ${Lo.n}각 · 총안 ${Lo.ports}개 — 변 수와 칸 수는 바뀌지 않아요. 깨진 칸은 그대로예요.`;
   pan.querySelector('#bpBody').innerHTML=h;UI.openPan('basePan');}
-function applyPanel(){const G=GM.G,cus={c:{},o:{},a:{}};for(const s of pan.querySelectorAll('select')){const k=s.dataset.k,v=s.value;if(k==='fl')cus.fl=+v;else if(k==='camo'||k==='acc'||k==='emb')cus[k]=v;else cus[k[0]][+k.slice(1)]=v;}
-  const f0=(G.base.cus&&G.base.cus.fl)||1,need={};for(let f=f0+1;f<=cus.fl;f++)for(const m in FLC[f-1])need[m]=(need[m]||0)+FLC[f-1][m];
-  const lack=Object.keys(need).filter(m=>(G.inv[m]||0)<need[m]);if(lack.length){UI.toast(cus.fl+'층까지 재료가 모자라요: '+costTxt(need));return;}
+function applyPanel(){const G=GM.G,cus={c:{},o:{},a:{}};for(const s of pan.querySelectorAll('select')){const k=s.dataset.k,v=s.value;if(k==='ex')cus.ex=+v;else if(k==='fl')cus.fl=+v;else if(k==='camo'||k==='acc'||k==='emb')cus[k]=v;else cus[k[0]][+k.slice(1)]=v;}
+  const f0=(G.base.cus&&G.base.cus.fl)||1,e0=(G.base.cus&&G.base.cus.ex)||0,need={};for(let f=f0+1;f<=cus.fl;f++)for(const m in FLC[f-1])need[m]=(need[m]||0)+FLC[f-1][m];for(let e=e0+1;e<=(cus.ex||0);e++)for(const m in EXC[e])need[m]=(need[m]||0)+EXC[e][m];
+  const lack=Object.keys(need).filter(m=>(G.inv[m]||0)<need[m]);if(lack.length){UI.toast('재료가 모자라요: '+costTxt(need));return;}
   for(const m in need)G.inv[m]-=need[m];
-  build(G.base.lv,G.base.br,cus,{keep:true,carry:true});UI.save();UI.openPan(null);UI.toast(cus.fl>f0?'기지 '+cus.fl+'층으로 올림 — 안쪽 경사로로 올라가요':'기지 도면 적용');}
+  build(G.base.lv,G.base.br,cus,{keep:true,carry:true});UI.save();UI.openPan(null);UI.toast((cus.ex||0)>e0?'기지를 넓혔어요 — 한 변 '+EXN[cus.ex]:cus.fl>f0?'기지 '+cus.fl+'층으로 올림 — 안쪽 경사로로 올라가요':'기지 도면 적용');}
 addEventListener('keydown',e=>{if(e.code==='KeyH'&&window.GM&&GM.G.phase!=='menu'&&GM.G.phase!=='over'&&!GM.G.pause&&!(window.Bench&&Bench.isOpen()))panel();});
 addEventListener('load',()=>{const b=document.getElementById('bBase');if(b)b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();panel();});});
 return {build,restore,onWave,grow,choose,spawn,wallCell,portView,start,tick,use,paint,panel,lvOfWave,get defs(){return DEFS;},get ams(){return AMS;},get last(){return lastBuild;},inside(x,z,m){const b=GM.G.base;if(!b)return null;const R=paint(b.lv,b.br,b.cus);const g=R._g||(R._g=geom(R.Lo));return g.side(x,z)[0]<-(m||0);},get near(){return nearAm?nm(nearAm.id,GM.G.base&&GM.G.base.br):null;},cacheSize:()=>cache.size};})();
