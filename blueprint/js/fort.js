@@ -77,7 +77,7 @@ function healCell(i,amt){if(CHP[i]>=CMAX[i])return;CHP[i]=Math.min(CMAX[i],CHP[i
 function tick(dt){if(!window.GM||!DEFS)return;const G=GM.G,pl=GM.pl;
   // 편의시설 근처 안내
   let na=null;for(const a of AMS)if(Math.hypot(pl.p.x-a.x,pl.p.z-a.z)<1.9&&pl.p.y<1){na=a;break;}
-  if(na&&na!==nearAm&&G.phase!=='menu')UI.toast(nm(na.id,G.base&&G.base.br)+' — '+(W.TOUCH?'수리 버튼':'E'));nearAm=na;
+  if(na&&na!==nearAm&&G.phase!=='menu')UI.toast(nm(na.id,G.base&&G.base.br)+' — '+(W.TOUCH?'오른쪽 빛나는 버튼':'E'));nearAm=na;
   if(G.phase!=='raid')return;const rk=hasAm('radar')?1.2:1;// 추정: 레이더 = 방어시설 사거리 +20%
   for(const d of DEFS){d.cd-=dt;
     if(d.fx==='mg'||d.fx==='cannon'||d.fx==='fire'){if(d.cd>0)continue;const e=nearE(d.p,d.r*rk);if(!e){d.cd=.25;continue;}d.cd=d.rate;
@@ -184,4 +184,4 @@ function applyPanel(){const G=GM.G,cus={c:{},o:{},a:{}};for(const s of pan.query
   build(G.base.lv,G.base.br,cus,{keep:true,carry:true});UI.save();UI.openPan(null);UI.toast('기지 도면 적용');}
 addEventListener('keydown',e=>{if(e.code==='KeyH'&&window.GM&&GM.G.phase!=='menu'&&GM.G.phase!=='over'&&!GM.G.pause&&!(window.Bench&&Bench.isOpen()))panel();});
 addEventListener('load',()=>{const b=document.getElementById('bBase');if(b)b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();panel();});});
-return {build,restore,onWave,grow,choose,spawn,wallCell,portView,start,tick,use,paint,panel,lvOfWave,get defs(){return DEFS;},get ams(){return AMS;},get last(){return lastBuild;},cacheSize:()=>cache.size};})();
+return {build,restore,onWave,grow,choose,spawn,wallCell,portView,start,tick,use,paint,panel,lvOfWave,get defs(){return DEFS;},get ams(){return AMS;},get last(){return lastBuild;},get near(){return nearAm?nm(nearAm.id,GM.G.base&&GM.G.base.br):null;},cacheSize:()=>cache.size};})();
