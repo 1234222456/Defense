@@ -20,7 +20,9 @@ function unstick(p){if(!hitP(p))return;const o=p.clone();for(let r=.25;r<4;r+=.2
 function moveP(dx,dy,dz){const p=pl.p;unstick(p);for(const [ax,d] of [['x',dx],['z',dz]]){if(!d)continue;p[ax]+=d;if(!hitP(p))continue;const oy=p.y;let ok=false;if(pl.gr)for(let k=1;k<=3;k++){p.y=oy+k*F;if(!hitP(p)){ok=true;break;}}if(!ok){p.y=oy;p[ax]-=d;}}
   pl.gr=false;p.y+=dy;if(hitP(p)){if(dy<0){p.y=(Math.floor(p.y/F)+1)*F;pl.gr=true;}else p.y-=dy;pl.vy=0;}
   p.x=clamp(p.x,-38,38);p.z=clamp(p.z,-38,38);if(p.y<0){p.y=0;pl.vy=0;pl.gr=true;}}
-function hurtPlayer(d,src){if(pl.down>0||G.phase==='menu')return;pl.hp-=d;pl.hurtT=0;UI().flashHurt();if(src)UI().dirHurt(src);if(pl.hp<=0){pl.hp=0;pl.down=5;UI().banner('쓰러짐 — 5초 뒤 코어 옆에서 일어나요','#e05a48');}}
+function hurtPlayer(d,src){if(pl.down>0||G.phase==='menu')return;
+  if(src&&!pl.out){const o=new V3(src.x,1.2,src.z),t=new V3(pl.p.x,pl.p.y+1.1,pl.p.z),v=t.clone().sub(o),L=v.length();if(L>1.6){v.divideScalar(L);const h=W.rayGrid(o,v,L-.4);if(h&&!h.ground&&W.inC(h.cx,h.cy,h.cz)){const ci=W.ci(h.cx,h.cy,h.cz),m=W.CMATS[W.CMAT[ci]];if(m&&m!=='core'){const ab=d*AG.cover;d-=ab;hitStruct(h.cx,h.cy,h.cz,ab*AG.wallX,'phys');if(!G.coverTip){G.coverTip=1;UI().toast('엄폐 — 성벽이 피해 절반을 대신 받아요 (성벽이 닳아요)');}}}}}
+  pl.hp-=d;pl.hurtT=0;UI().flashHurt();if(src)UI().dirHurt(src);if(pl.hp<=0){pl.hp=0;pl.down=5;UI().banner('쓰러짐 — 5초 뒤 코어 옆에서 일어나요','#e05a48');}}
 /* ---------- 무기 ---------- */
 const MAGIC=new Set(['wand','staff','scepter']);
 const ELEMS=[{id:'fire',n:'화염',c:'#ff7a30'},{id:'ice',n:'빙결',c:'#8fd8ff'},{id:'light',n:'번개',c:'#c890ff'}];
@@ -106,6 +108,10 @@ const ECOL={fire:['#ffffff','#ffe070','#ff7a30','#c02a10','#3a2a24'],ice:['#ffff
  arcane:['#ffffff','#e4ccff','#a868ff'],life:['#ffffff','#d0fcd4','#6ae07c'],holy:['#fff0c8','#ffc860'],exp:['#ffffff','#ffe070','#ff9a40','#a03a18','#3a2a24']};
 /* ---------- 적 ---------- */
 const EN=[],LADDERS=[],PICK=[];
+/* 성 밖 추격 · 엄폐 수치: 인지 10m 안·벽에 안 가려지면 돌격(1.2초 동안 6.4 — 플레이어 달리기 5.8보다 빠름) 뒤 4.3으로 추격(걷기 3.8보다 빠름), 동시에 최대 3마리 */
+const AG={see:10,lose:16,max:3,charge:6.4,chargeT:1.2,chase:4.3,cover:.5,wallX:2};
+function seeP(e){const o=new V3(e.p.x,e.y+1.4,e.p.z),t=new V3(pl.p.x,pl.p.y+1.2,pl.p.z),v=t.clone().sub(o),L=v.length();if(L<.5)return true;v.divideScalar(L);const h=W.rayGrid(o,v,L);return !(h&&h.t<L-.5);}
+function blockedAt(x,z){const [cx,,cz]=W.toCell(new V3(x,0,z));if(!W.inC(cx,0,cz))return false;for(const y of [0,1]){const i=W.ci(cx,y,cz);if(W.CMAT[i]&&!(W.CFL[i]&FL.trap))return true;}return false;}
 const navSpd=e=>e.def.spd*(e.frozen>0||e.rootT>0?0:e.chill>0?.7:1)*(e.slowT>0?1-(e.slowK||.35):1)*(e.trapT>0?.6:1);
 function spawnEnemy(type,dir,elite){const def=D.EN[type],w=G.wave,boss=def.boss,t=boss===1?4:boss===2?5:tierOfWave(w);
   const [dx,dz]=W.ROADS[dir%W.ROADS.length],s=37+rnd(0,2),o=W.roadOff(s)+rnd(-1.4,1.4),p=new V3(dx*s-dz*o,0,dz*s+dx*o);
@@ -184,6 +190,14 @@ function thinkE(e,dt){const def=e.def;let mv=false,want=null;e.cd-=dt;e.abil-=dt
   if(e.type==='tower'&&e.deployed){animE(e,false,dt);return;}
   // 보스 기술
   if(e.boss)bossAbil(e,dt);
+  if(!def.range&&!def.siege&&e.y<.1){const pd=Math.hypot(pl.p.x-e.p.x,pl.p.z-e.p.z),out=pl.out&&pl.down<=0&&G.phase==='raid';
+    if(e.aggro&&(!out||pd>AG.lose))e.aggro=false;
+    if(!e.aggro&&out&&pd<AG.see&&EN.reduce((n,o)=>n+(o.aggro&&!o.dead?1:0),0)<AG.max&&seeP(e)){e.aggro=true;e.chargeT=AG.chargeT;e.fl=.12;UI().num(e.p.clone().setY(e.y+enBox(e).h+.4),'!','fire');}
+    if(e.aggro){e.chargeT-=dt;const dx=pl.p.x-e.p.x,dz=pl.p.z-e.p.z,d=Math.hypot(dx,dz);e.yaw=Math.atan2(dx,dz);
+      if(d>1.05){const sp=(e.chargeT>0?AG.charge:AG.chase)*(navSpd(e)/def.spd),nx=e.p.x+dx/d*sp*dt,nz=e.p.z+dz/d*sp*dt;if(blockedAt(nx,nz))e.aggro=false;else{e.p.x=nx;e.p.z=nz;mv=true;}}
+      if(e.aggro){if(meleeTarget(e)==='pl'&&e.cd<=0){e.cd=def.rate*(e.elite?.8:1);e.swing=.35;hurtPlayer(def.dmg*(e.elite?1.5:1),e.p);}
+        for(const o of EN)if(o!==e&&!o.dead&&o.st!=='tunnel'&&Math.abs(o.y-e.y)<.5){const ox=e.p.x-o.p.x,oz=e.p.z-o.p.z,od=Math.hypot(ox,oz);if(od<.45&&od>0){e.p.x+=ox/od*(.45-od)*.5;e.p.z+=oz/od*(.45-od)*.5;}}
+        animE(e,mv,dt);return;}}}
   const tg=meleeTarget(e);if(tg){want=tg;}
   const st=W.navStep(e.p);
   if(!want&&st.core&&Math.hypot(e.p.x,e.p.z)<2.6)want='core';
