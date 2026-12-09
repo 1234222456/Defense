@@ -202,3 +202,55 @@ Object.assign(D.BPI.railtur,{req:{C:['alloy'],B:['steel','tung'],R:['rune','star
 D.DEF_START=['wire','mgnest','cannon','vine','firetower','barrier','watch','trap'];// 1~2단계: 처음부터
 D.DEF_DROP={gun:{3:['mortar','claymore'],4:['sentry','armor'],5:['battery']},magic:{3:['frost','summon'],4:['spire'],5:['meteor','sapling']},hybrid:{5:['skycannon']}};
 })();
+/* ---------- 파츠 개성 (2026-12-09): 파츠마다 장점 1 + 단점 1. k = 게임 코드(game.js applyPX·pxDmg·pxHit·pxKill)가 읽는 값 ---------- */
+(function(){const D=window.D;
+D.PX={
+ pistol:{up:'탄창 마지막 3발 피해 +50%',dn:'열 용량 낮음 · 화력 무난',k:{lastBoost:.5}},
+ smg:{up:'이동 중 연사 +15%',dn:'유효 사거리 −30%',k:{moveRps:.15,rngK:.7}},
+ rifle:{up:'같은 적을 연속으로 맞히면 피해 +6%씩 (최대 +30%)',dn:'비조준 퍼짐 +30%',k:{focus:.06,focusMax:.3,hipK:1.3}},
+ lmg:{up:'맞힌 적 20% 둔화 (제압 사격)',dn:'재장전 +50% · 이동 −20%',k:{suppress:.2,rlK:1.5}},
+ barrel:{up:'헤드샷 피해 ×1.75 (기본 ×1.5)',dn:'특수 효과 없음',k:{headK:1.75}},
+ shotgun:{up:'6m 안 적 0.25초 경직',dn:'헤드샷 추가 피해 없음',k:{stagger:6,noHead:1}},
+ sniper:{up:'적을 꿰뚫을 때마다 피해 +20%',dn:'연사 −40% (볼트액션)',k:{pierceUp:.2,rpsK:.6}},
+ grenade:{up:'폭발에 휘말린 적 0.5초 넘어짐',dn:'재장전 +30%',k:{knock:.5,rlK:1.3}},
+ ap:{up:'정예·보스에게 피해 +25%',dn:'장탄 24발로 적음',k:{eliteK:.25}},
+ incend:{up:'불붙은 적이 죽으면 주변 2m로 불이 번짐',dn:'즉발 피해 −15%',k:{burnSpread:2,dmgK:.85}},
+ explo:{up:'폭발로 처치하면 그 자리에서 한 번 더 폭발',dn:'연사 느림 · 장전 김',k:{chainBoom:1}},
+ shock:{up:'연쇄 번개 맞은 적 0.4초 감전 경직',dn:'피해 −10%',k:{zapStun:.4,dmgK:.9}},
+ iron:{up:'5m 안 적에게 피해 +15%',dn:'유효 사거리 30m',k:{closeK:.15,closeR:5}},
+ dot:{up:'멀리서 쏴도 피해가 덜 줄어듦 (감쇠 절반)',dn:'특화 효과 약함',k:{fallK:.5}},
+ scope:{up:'1초 조준 유지 후 첫 발 피해 +40%',dn:'조준 중 이동 −40% · 비조준 부정확',k:{steady:.4,adsMove:.6}},
+ laser:{up:'맞힌 적 표식 3초 (받는 피해 +10%)',dn:'유효 사거리 35m',k:{}},
+ wand:{up:'마나 50% 이상일 때 연사 +20% · 강한 유도',dn:'사거리 0.7배',k:{manaRps:.2,rangeK:.7}},
+ staff:{up:'3번째 시전마다 강화탄 (피해 ×2)',dn:'시전 직후 이동 −15%',k:{third:2,castSlow:.15}},
+ scepter:{up:'처치하면 그 시전 마나 50% 돌려받음 · 관통',dn:'시전 느림 · 마나 많이 씀',k:{refund:.5}},
+ proj:{up:'명중 시 작은 넉백',dn:'특수 효과 없음 (무난)',k:{kb:.8}},
+ beam:{up:'같은 적에게 계속 쏘면 피해 최대 +60%',dn:'쏘는 동안 이동 −30%',k:{ramp:.6,castSlow:.3}},
+ field:{up:'장판 위 적은 받는 피해 +15%',dn:'직접 맞히는 피해 없음',k:{vuln:.15}},
+ chain:{up:'튕겨서 맞은 적에게도 원소 효과',dn:'첫 타 피해 −20%',k:{chainElem:1,dmgK:.8}},
+ fire:{up:'화상 입은 적이 죽으면 작은 폭발',dn:'마나 소모 +10%',k:{burnBoom:1,manaK:1.1}},
+ ice:{up:'얼어붙은 적은 받는 피해 +30% (산산조각)',dn:'피해 −15%',k:{shatter:.3,dmgK:.85}},
+ bolt:{up:'번개 맞은 적 0.3초 경직',dn:'피해가 ±30% 들쭉날쭉',k:{zapStun:.3,varK:.3}},
+ summonc:{up:'소환수 피해 +20%',dn:'피해 −20%',k:{sumK:.2,dmgK:.8}}};
+for(const id in D.PX)if(D.PI[id]){D.PI[id].px=D.PX[id];if(!D.PI[id].f)D.PI[id].f=D.PX[id].up;}})();
+/* ---------- 현실 고증 (2026-12-09): 연사·장탄·장전은 작동 방식이 정함. 총열이 작동 방식을 바꾸면(산탄·저격·유탄) 몸통보다 우선.
+   참고: MP5 800발/분·30발, M249 725~850발/분·벨트 100/200발(지속 85발/분), 레밍턴 870 펌프 튜브 4~7+1발,
+   리-엔필드 볼트액션 조준 사격 분당 20~30발, M32 회전식 유탄 6발(급속 초당 2~3발, 지속 분당 18~21발).
+   게임 연사는 실제 순환 속도보다 낮춤 (열 시스템이 지속 사격 한계를 대신함) */
+(function(){const D=window.D,PI=D.PI;
+D.ACT={pistol:{n:'반자동',rps:4,mag:15,rl:1.6},smg:{n:'자동',rps:12,mag:30,rl:2},rifle:{n:'자동',rps:10,mag:30,rl:2.3},lmg:{n:'자동 · 벨트 급탄 · 거치 필요',rps:12,mag:100,rl:5.5,mount:1},
+ shotgun:{n:'펌프 액션',rps:1.4,mag:7,shell:.45},sniper:{n:'볼트 액션',rps:.5,mag:5,rl:3.2},grenade:{n:'회전식 6연발',rps:1.5,mag:6,shell:.55}};
+// 한 발 위력도 작동 방식에 맞춤: 산탄 한 알 8→18 (00벅샷 9알급), 저격 48→150, 유탄 40→90 (40mm 고폭)
+PI.shotgun.a.dmg=18;PI.sniper.a.dmg=150;PI.grenade.a.dmg=90;
+const X=D.PX;
+X.pistol.dn='반자동 초당 4발 · 15발';
+X.lmg={up:'맞힌 적 20% 둔화 (제압 사격) · 거치하면 반동 −50%',dn:'거치(앉기·벽에 걸치기) 안 하면 퍼짐 ×2.5·반동 ×1.8 · 벨트 교체 5.5초',k:{suppress:.2}};
+X.shotgun.dn='펌프 액션 초당 1.4발 · 7발 · 한 발씩 장전 · 헤드샷 추가 없음';
+X.sniper={up:'한 발 150 · 적을 꿰뚫을 때마다 피해 +20%',dn:'볼트 액션 2초에 1발 · 5발',k:{pierceUp:.2}};
+X.grenade={up:'40mm 고폭 · 폭발에 휘말린 적 0.5초 넘어짐',dn:'회전식 6발 · 한 발씩 장전 (느림)',k:{knock:.5}};
+X.ap={up:'정예·보스에게 피해 +25% · 방패 무시',dn:'일반 적은 과관통으로 피해 −10%',k:{eliteK:.25,softK:.9}};
+X.explo={up:'폭발로 처치하면 그 자리에서 한 번 더 폭발',dn:'탄이 무거워 반동 +30%',k:{chainBoom:1,recK:1.3}};
+for(const id in X)if(PI[id])PI[id].px=X[id];})();
+/* 몸통·총열 궁합 (현실 고증): 권총·기관단총·기관총은 자기 총열만, 소총 기관부만 산탄·저격·유탄 총열을 받음 */
+(function(){const D=window.D;D.COMPAT={pistol:['barrel'],smg:['barrel'],lmg:['barrel'],rifle:['barrel','shotgun','sniper','grenade']};
+const st=D.PAIRS.find(p=>p.id==='storm');if(st)st.b='rifle';})();
