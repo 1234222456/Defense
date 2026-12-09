@@ -172,7 +172,12 @@ function openPan(id){document.querySelectorAll('.pan').forEach(p=>p.classList.re
 function menu(){G.phase='menu';portP=false;openPan('menu');const has=!!LS.getItem('bf_run');$('mCont').style.display=has?'':'none';$('mInk').textContent=`잉크 ${G.meta.ink} · 최고 ${G.meta.best}웨이브 · ${G.meta.runs}판`;}
 function openPause(){if(G.phase==='menu'||G.phase==='over')return;G.pause++;openPan('pause');}
 $('pResume').onclick=()=>{goFull();openPan(null);G.pause=Math.max(0,G.pause-1);lock();};$('pMenu').onclick=()=>{G.pause=0;save();menu();};
-function goFull(){if(!TOUCH)return;/* PC는 자동 전체화면 안 함 (폰만) */try{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f&&!document.fullscreenElement){const r=f.call(d,{navigationUI:'hide'});r&&r.then&&r.then(()=>{if(TOUCH)try{screen.orientation.lock('landscape').catch(()=>{});}catch(_){}}).catch(()=>{});}}catch(_){}
+function iosHint(){if(navigator.standalone||sessionStorage.getItem('bf_ios'))return;sessionStorage.setItem('bf_ios','1');const d=document.createElement('div');
+  d.style.cssText='position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:60;max-width:92vw;background:#1e1524;border:2px solid #4e3a5a;color:#e8e0ea;font-size:13px;line-height:1.5;padding:10px 14px;display:flex;gap:10px;align-items:center';
+  d.innerHTML='<span>아이폰은 웹 전체화면이 막혀 있어요. 사파리 <b>공유 버튼</b> → <b>「홈 화면에 추가」</b> 후 홈 화면 아이콘으로 열면 꽉 찬 화면이 돼요.</span><button style="font:inherit;background:#2a1e32;color:inherit;border:2px solid #4e3a5a;padding:4px 10px;min-height:34px;white-space:nowrap;flex:none">닫기</button>';
+  d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);setTimeout(()=>d.remove(),15000);}
+const isIOS=()=>/iP(hone|od|ad)/.test(navigator.userAgent)||(/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1);
+function goFull(){if(!TOUCH)return;/* PC는 자동 전체화면 안 함 (폰만) */try{const d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(!f&&isIOS()){iosHint();return;}if(f&&!document.fullscreenElement){const r=f.call(d,{navigationUI:'hide'});r&&r.then&&r.then(()=>{if(TOUCH)try{screen.orientation.lock('landscape').catch(()=>{});}catch(_){}}).catch(()=>{});}}catch(_){}
   setTimeout(portCheck,50);}
 /* 세로로 들면 게임을 멈추고 '가로로 돌려주세요' 안내 */
 let portP=false;function portCheck(){const p=TOUCH&&innerHeight>innerWidth;document.body.classList.toggle('portrait',p);const want=p&&G.phase!=='menu'&&G.phase!=='over';if(want!==portP){portP=want;G.pause=Math.max(0,(G.pause||0)+(want?1:-1));}}
