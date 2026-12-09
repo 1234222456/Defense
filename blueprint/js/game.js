@@ -151,7 +151,9 @@ const pickG=new THREE.BoxGeometry(.16,.16,.16);
 function dropMat(p,n){for(let i=0;i<n;i++){const m=pickMatType(),c=new THREE.Color(D.MAT[m].p[2]),mesh=new THREE.Mesh(pickG,new THREE.MeshBasicMaterial({color:c}));mesh.position.copy(p).add(new V3(rnd(-.4,.4),.3,rnd(-.4,.4)));S.add(mesh);PICK.push({kind:'mat',m,mesh,amt:1+(Math.random()<.3?1:0),t:0});}}
 function mkChest(p,t){const mdl=VX.prop('chest',t);mdl.root.position.copy(p).setY(0);S.add(mdl.root);return {kind:'chest',t,mdl,mesh:mdl.root,amt:t};}
 /* ---------- 적 행동 ---------- */
-function ensureCell(x,z){for(let y=0;y<4;y++){const i=W.ci(x,y,z);if(W.CMAT[i])return y;}return -1;}
+// 때릴 칸: 적 가슴 높이(맞는 부위)에서 가까운 칸부터. 기둥이 비었으면(1칸 틈) 옆 벽 기둥을 때려 틈을 넓힘
+const HIT_Y=[2,3,1,0];
+function ensureCell(x,z){for(const [a,b] of [[x,z],[x+1,z],[x-1,z],[x,z+1],[x,z-1]])for(const y of HIT_Y){if(!W.inC(a,y,b))continue;const i=W.ci(a,y,b);if(W.CMAT[i]&&W.CMATS[W.CMAT[i]]!=='core')return [a,y,b];}return null;}
 function hitStruct(x,y,z,dmg,type,att){const i=W.ci(x,y,z),m=W.CMATS[W.CMAT[i]];if(!m)return;const sid=W.CSID[i];
   const ri={phys:0,fire:1,exp:2,magic:1}[type]||0;let res=D.MAT[m]?D.MAT[m].res[ri]:1;if(W.CFL[i]&FL.feStone&&ri===0)res-=.1;if(W.CFL[i]&FL.magma&&ri===1)res=0;
   let d=dmg*res;if(W.CFL[i]&FL.guard)d*=.9;d*=barrierMul(x,z);
@@ -194,7 +196,7 @@ function thinkE(e,dt){const def=e.def;let mv=false,want=null;e.cd-=dt;e.abil-=dt
     want={block:[bx,bz]};}
   e.engaged=!!want;if(want){e.yaw=Math.atan2((want==='pl'?pl.p.x:want==='core'?0:want.p?want.p.x:W.cellCenter(want.block[0],0,want.block[1]).x)-e.p.x,(want==='pl'?pl.p.z:want==='core'?0:want.p?want.p.z:W.cellCenter(want.block[0],0,want.block[1]).z)-e.p.z);
     if(e.cd<=0){e.cd=def.rate*(e.elite?.8:1);e.swing=.35;const dm=def.dmg*(e.elite?1.5:1);
-      if(want==='pl')hurtPlayer(dm,e.p);else if(want==='core'){G.core.hp-=dm;UI().coreHit();}else if(want.p){want.hp-=dm;}else{const [bx,bz]=want.block,y=ensureCell(bx,bz);if(y>=0)hitStruct(bx,y,bz,dm*(def.wallX||1),'phys',e);}}}
+      if(want==='pl')hurtPlayer(dm,e.p);else if(want==='core'){G.core.hp-=dm;UI().coreHit();}else if(want.p){want.hp-=dm;}else{const c=ensureCell(want.block[0],want.block[1]);if(c)hitStruct(c[0],c[1],c[2],dm*(def.wallX||1),'phys',e);}}}
   else{let sp=navSpd(e)*(e.boss&&e.phase2?1.25:1);if(def.back){const ahead=EN.some(o=>!o.dead&&o!==e&&!o.def.back&&Math.hypot(o.p.x,o.p.z)<Math.hypot(e.p.x,e.p.z)-3);if(!ahead)sp*=.4;}
     if(def.siege&&e.type==='catapult'){const r=Math.hypot(e.p.x,e.p.z);if(r<34){animE(e,false,dt);return;}}
     e.p.addScaledVector(st.dir,sp*dt);e.yaw+=Math.atan2(Math.sin(Math.atan2(st.dir.x,st.dir.z)-e.yaw),Math.cos(Math.atan2(st.dir.x,st.dir.z)-e.yaw))*Math.min(1,dt*8);mv=true;}

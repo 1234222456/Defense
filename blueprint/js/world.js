@@ -154,11 +154,17 @@ const roadOff=s=>Math.sin(s*.07)*2.2*clamp((s-15)/10,0,1);
 function onRoad(x,z,pad){for(const [dx,dz] of ROADS){const s=x*dx+z*dz,o=-x*dz+z*dx;if(s>13&&Math.abs(o-roadOff(s))<1.3+(pad||0))return true;}return false;}
 /* 바깥 땅·나무·하늘은 env.js */
 /* ---------- 흐름장 길찾기: 코어까지 비용, 벽은 HP만큼 비싸게 → 막히면 가장 약한 벽을 부숨 (기획서 10장) ---------- */
-const NN=160,NOFF=(NN-NX)/2,NAV=new Float32Array(NN*NN),NBL=new Float32Array(NN*NN);// NBL: 0 = 지나감, >0 = 막힘(부수는 비용)
+// NAV는 Float64: Float32면 저장 때 반올림돼 "더 짧음" 비교가 계속 참 → 같은 칸을 끝없이 다시 넣어 멈춤
+const NN=160,NOFF=(NN-NX)/2,NAV=new Float64Array(NN*NN),NBL=new Float32Array(NN*NN);// NBL: 0 = 지나감, >0 = 막힘(부수는 비용)
 const navIdx=(i,j)=>j*NN+i,worldToNav=(x,z)=>[Math.floor(x/CS+NN/2),Math.floor(z/CS+NN/2)],navCenter=(i,j,o)=>(o||new V3()).set((i-NN/2+.5)*CS,0,(j-NN/2+.5)*CS);
 let navT=0,coreCells=[];
-function colInfo(x,z){let hp=0,blk=false;for(let y=0;y<4;y++){const i=ci(x,y,z);if(CMAT[i]&&blocksNav(i)){if(y<2)blk=true;hp+=CHP[i];}}return blk?hp:0;}
+// 적 키(2m = 4칸) 안에 한 칸이라도 남아 있으면 막힘: 위부터 아래까지 다 부숴야 지나감
+function colInfo(x,z){let hp=0;for(let y=0;y<4;y++){const i=ci(x,y,z);if(CMAT[i]&&blocksNav(i))hp+=CHP[i];}return hp;}
 function rebuildNav(){NBL.fill(0);for(let z=0;z<NZ;z++)for(let x=0;x<NX;x++){const i=ci(x,0,z);if(CMATS[CMAT[i]]==='core'){NBL[navIdx(x+NOFF,z+NOFF)]=-1;continue;}const hp=colInfo(x,z);if(hp>0)NBL[navIdx(x+NOFF,z+NOFF)]=hp;}
+  // 폭 1칸(0.5m) 틈은 적 몸보다 좁음 → 막힘 취급 (부술 칸은 옆 벽: game.js thinkE). 2칸(1m) 이상 뚫려야 통과
+  const gap=[];for(let j=1;j<NN-1;j++)for(let i=1;i<NN-1;i++){const k=navIdx(i,j);if(NBL[k])continue;const a=NBL[k-1],b=NBL[k+1],c=NBL[k-NN],d=NBL[k+NN];
+    if(a>0&&b>0)gap.push(k,Math.min(a,b));else if(c>0&&d>0)gap.push(k,Math.min(c,d));}
+  for(let g=0;g<gap.length;g+=2)NBL[gap[g]]=gap[g+1];
   NAV.fill(1e9);const H=[];const push=(d,k)=>{H.push([d,k]);let i=H.length-1;while(i>0){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p;}};
   const pop=()=>{const top=H[0],last=H.pop();if(H.length){H[0]=last;let i=0;for(;;){const l=i*2+1,r=l+1;let m=i;if(l<H.length&&H[l][0]<H[m][0])m=l;if(r<H.length&&H[r][0]<H[m][0])m=r;if(m===i)break;[H[m],H[i]]=[H[i],H[m]];i=m;}}return top;};
   for(let k=0;k<NN*NN;k++)if(NBL[k]<0){NAV[k]=0;push(0,k);}
