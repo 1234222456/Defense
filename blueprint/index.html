@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#141626"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>도면 요새 — 알파</title>
 <meta name="claude:search" content="복셀 도트풍 요새 디펜스 로그라이트 게임. 도면 퍼즐 작업대에서 조각을 맞춰 무기 파츠와 건물을 만들고, 1인칭으로 몰려오는 적 웨이브를 막는다. 해질녘 보라빛 복셀 세계와 자주색·금색 HUD.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.39.9/dist/galmuri.css">
@@ -10,7 +11,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:#141626;color:var(--ink);font:14px/1.45 Galmuri11,system-ui,sans-serif;-webkit-font-smoothing:none;user-select:none;-webkit-user-select:none;touch-action:none}
 button{font:inherit;color:inherit;cursor:pointer}
-canvas#c{display:block;width:100vw;height:100vh;image-rendering:pixelated}
+canvas#c{display:block;position:fixed;inset:0;width:100%;height:100%;image-rendering:pixelated}
 .ov{position:fixed;pointer-events:none;text-shadow:1px 1px 0 #000}
 /* 조준 */
 #xh{left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.5);z-index:2}
@@ -40,7 +41,7 @@ canvas#c{display:block;width:100vw;height:100vh;image-rendering:pixelated}
 #floorRow{display:flex;gap:8px;font-size:11px;color:var(--mute)}#floor{color:#fff;padding:0 6px;background:#2c2622}#floor.f1{background:#3a4a2a}#floor.f2{background:#4a2a5a}
 #bl{left:10px;bottom:16px;width:240px;display:flex;flex-direction:column;gap:3px;font-size:11px}
 .bar2{height:12px;background:#201a18;border:2px solid #000;position:relative}.bar2 i{position:absolute;left:0;top:0;bottom:0}.bar2 span{position:absolute;left:4px;top:-3px;font-size:10px}
-#hpF{background:#e05a48}#mnF{background:#5a8af0}#xpF{background:#f0d040}
+
 #slots{left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:5px;pointer-events:auto}
 .slot{width:92px;padding:4px 6px;background:var(--panel);border:2px solid #3a302a;font-size:11px;display:flex;flex-direction:column;position:relative;cursor:pointer}
 .slot b{position:absolute;right:4px;top:1px;color:var(--mute);font-weight:400}.slot span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.slot small{color:#ddd}
@@ -56,6 +57,21 @@ canvas#c{display:block;width:100vw;height:100vh;image-rendering:pixelated}
 #banner{left:50%;top:26%;transform:translateX(-50%);font-size:28px;white-space:nowrap;opacity:0;text-shadow:3px 3px 0 #000}
 #banner.go{animation:ban 2.2s steps(12) forwards}@keyframes ban{0%{opacity:0;transform:translateX(-50%) scale(1.6)}12%{opacity:1;transform:translateX(-50%) scale(1)}80%{opacity:1}100%{opacity:0}}
 #toast{left:50%;top:calc(26% + 44px);transform:translateX(-50%);font-size:14px;opacity:0;transition:opacity .3s;background:var(--panel);padding:4px 12px;white-space:nowrap}
+/* 내 체력 = 도트 얼굴 (둠 상태바 얼굴) + 낮으면 심장박동처럼 뛰는 붉은 테두리 (RE7·콜 오브 듀티). 막대·숫자 없음 */
+/* 둥근 초상화: 왼쪽 반원 = 체력, 오른쪽 반원 = 마나 (아래에서 위로 참). 바깥으로 튀어나오는 막대 없음 */
+#faceW{position:relative;width:84px;height:84px}
+#ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 1px #000) drop-shadow(1px 1px 0 #000)}
+#ring circle{fill:none;stroke-width:8;stroke-linecap:butt;stroke-dasharray:0 283}
+#ring .tk{stroke:rgba(14,8,18,.75);stroke-dasharray:125.7 283}
+#hpA{stroke:#e0402c;transition:stroke-dasharray .15s}#mnA{stroke:#5a8af0;transition:stroke-dasharray .15s}
+#faceI{position:absolute;inset:11px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 40%,#3c2846,#120c18);box-shadow:0 0 0 2px #000,0 0 0 4px var(--gd2,#7a5a24),0 0 0 5px #000}
+#faceC{display:block;width:100%;height:100%;image-rendering:pixelated;transform:scale(1.08) translateY(4%)}
+#lvT{position:absolute;left:50%;bottom:-6px;background:linear-gradient(90deg,#f0d040 calc(var(--x,0)*100%),#b89040 0)!important;transform:translateX(-50%);padding:0 5px;font-size:10px;line-height:14px;color:#1a1006;background:#e8c070;border:1px solid #000;white-space:nowrap}
+#bl.hit #faceI{animation:fhit .3s steps(3)}@keyframes fhit{0%{transform:translate(2px,-1px);filter:brightness(2)}50%{transform:translate(-2px,1px)}100%{transform:none}}
+body.lowhp #hpA{animation:fbeat .8s steps(2) infinite}@keyframes fbeat{50%{stroke:#ff8a6a}}
+#lowhp{inset:0;opacity:0;z-index:3;background:radial-gradient(ellipse at center,transparent 48%,rgba(140,0,0,.45) 78%,rgba(70,0,0,.92));transition:opacity .3s;animation:hbeat var(--bt,1s) ease-out infinite}
+@keyframes hbeat{0%,55%,100%{transform:scale(1.07)}12%{transform:scale(1)}28%{transform:scale(1.035)}40%{transform:scale(1.005)}}
+#bl{width:auto;bottom:18px;left:14px}#htB{margin:10px auto 0;width:60px}#htT{display:none}
 /* 건설 모드 */
 #build{left:50%;bottom:10px;transform:translateX(-50%);width:min(760px,96vw);pointer-events:auto;display:flex;flex-direction:column;gap:4px;align-items:center}
 body.building #slots{display:none}
@@ -64,20 +80,8 @@ body.building #slots{display:none}
 .bi{flex:none;display:flex;flex-direction:column;align-items:flex-start;padding:4px 8px;min-width:84px;min-height:44px;background:var(--panel);border:2px solid #3a302a;font-size:12px;text-align:left}
 .bi small{color:var(--mute);font-size:10px}.bi.on{border-color:var(--acc);background:rgba(60,40,20,.9)}
 #lanes{display:flex;gap:6px}#lanes span{font-size:12px;padding:1px 6px;background:#4a1a1a;color:#ffb0a0}
-/* 터치 */
 #tc{position:fixed;inset:0;z-index:4;display:none}body.touch #tc{display:block}
-#stkB{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border:3px solid rgba(255,255,255,.3);background:rgba(0,0,0,.2);display:none}
-#stkK{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;background:rgba(255,255,255,.5)}
-.tb{position:absolute;width:58px;height:58px;background:rgba(20,16,14,.55);border:3px solid rgba(255,230,200,.35);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.1}
-.tb i{font-style:normal;font-size:19px;line-height:1;margin-bottom:2px}.tb.on{background:rgba(224,144,64,.75);color:#1a1008}
-#bFire{right:22px;bottom:30px;width:84px;height:84px;font-size:13px}#bFire i{font-size:28px}#bAds{right:120px;bottom:22px}#bJmp{right:34px;bottom:128px}#bRel{right:120px;bottom:92px}#bUlt{right:186px;bottom:22px}
-.ut{position:absolute;top:auto;width:46px;height:46px;font-size:10px}.ut i{font-size:16px}
-#uRow{position:absolute;right:8px;top:62px;display:flex;gap:4px}#uRow .tb{position:relative}
-body.touch #ult{display:none}body.touch #tr{top:118px}
-body.touch #slots{left:165px;transform:none;bottom:6px}body.touch .slot{width:64px;padding:3px 4px}body.touch .slot span{font-size:11px}
-body.touch #bl{bottom:auto;top:auto;left:10px;bottom:8px;width:150px}
-body.touch #build{left:165px;right:250px;width:auto;transform:none;bottom:6px;align-items:flex-start}
-body:not(.touch) .only-t{display:none}
+body:not(.touch) .only-t{display:none}body.touch .only-pc{display:none}
 /* 패널 */
 .pan{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:rgba(10,10,16,.62);z-index:20;padding:12px}
 .pan.open{display:flex}
@@ -108,15 +112,15 @@ body:not(.touch) .only-t{display:none}
 #coreF{background:linear-gradient(#a0f4ff 0 22%,#3aa8e0 22% 72%,#1e6aa0 72%)}
 #preview{background:var(--pl1);border-left:3px solid var(--gd);box-shadow:0 0 0 1px #000}
 .bar2{height:13px;background:#140c12;border:2px solid #000;box-shadow:0 0 0 1px var(--gd2)}
-#hpF{background:linear-gradient(#ff8a70 0 30%,#d0402e 30%)}#mnF{background:linear-gradient(#9ac0ff 0 30%,#4a6ae0 30%)}#xpF{background:linear-gradient(#fff0a0 0 30%,#e0b030 30%)}
+
 .slot{background:var(--pl1);border:2px solid #4a3654;box-shadow:0 0 0 1px #000;width:112px}
 .slot.on{border-color:var(--gd);background:linear-gradient(rgba(90,60,30,.92),rgba(40,24,34,.92));box-shadow:0 0 0 1px #000,inset 0 -3px 0 var(--gd)}
 #ult{background:var(--pl1);border:2px solid #4a3654;box-shadow:0 0 0 1px #000}#ult.noset{opacity:.55}#ult.ready{border-color:#ffd23a}
-.tb{background:rgba(28,19,34,.6);border-color:rgba(216,168,74,.45)}.bi{background:var(--pl1);border-color:#4a3654}.bi.on{border-color:var(--gd)}
+.bi{background:var(--pl1);border-color:#4a3654}.bi.on{border-color:var(--gd)}
 .pan .box{background:#1e1524;border:2px solid var(--gd2);box-shadow:0 0 0 2px #000,0 0 0 4px #3a2a44}
 .mb,.shopI{background:#2a1e32;border-color:#4e3a5a}.mb.go{background:linear-gradient(#f0c060,#b07a20);border-color:#ffe2a0}
 .card{background:#1e1524}.card:hover{background:#2a1e32}
-body:not(.building) #bElem{display:none}#ready{background:linear-gradient(#f0c060,#b07a20);border:2px solid #ffe8a8;box-shadow:0 0 0 2px #000}#toast{background:var(--pl1);border:1px solid var(--gd2)}
+#ready{background:linear-gradient(#f0c060,#b07a20);border:2px solid #ffe8a8;box-shadow:0 0 0 2px #000}#toast{background:var(--pl1);border:1px solid var(--gd2)}
 /* ---------- 작업대 (M0 이식, b* 아이디) ---------- */
 #bench{position:fixed;inset:0;z-index:15;display:none;background:var(--bg)}#bench.on{display:block}
 #bApp{display:grid;height:100%;grid-template-columns:230px minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr);grid-template-areas:"top top top" "left mid right"}
@@ -159,32 +163,93 @@ body:not(.building) #bElem{display:none}#ready{background:linear-gradient(#f0c06
  #bTray{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}#bTools .bbtn{flex:1 1 auto;min-height:32px;padding:0 6px;font-size:11px}#bTop{padding:3px 10px;gap:10px}#bTop h1{font-size:15px}
  #bLegend{display:none}.pc{min-width:50px;min-height:50px;padding:3px}#bLeft,#bRight{font-size:12px;padding:6px}.bp{min-height:36px;padding:3px 6px}#bench .lean .bar{width:60px}#bench .inv canvas{width:16px;height:16px}#bench .inv div{font-size:11px;padding:2px 4px}}
 @media (max-width:600px){#bench{overflow:auto}#bApp{display:block;height:auto}#bLeft{max-height:40vh}#bMid{min-height:64vh}#bBoardWrap{min-height:42vh}#bRight{border:0;border-top:2px solid var(--line)}
- #tl{width:52vw}#tr{max-width:44vw}body.touch #uRow{top:auto;bottom:200px;flex-direction:column}body.touch #tr{top:8px}#banner{font-size:20px}.card{width:44vw;min-height:180px;padding:8px}}
+ #tl{width:52vw}#tr{max-width:44vw}#banner{font-size:20px}.card{width:44vw;min-height:180px;padding:8px}}
 @media (max-height:460px){#tl{width:260px}#preview{font-size:11px;padding:4px 6px}.card{width:180px;min-height:170px;padding:8px}#cTitle{font-size:18px}#banner{font-size:22px}}
 body.inmenu #hud,body.inmenu #tc,body.inmenu #xh{display:none!important}
-@media (max-width:600px){body.touch #slots{left:8px;bottom:64px;flex-direction:column}body.touch .slot{width:96px}body.touch #bl{width:128px}body.touch #build{left:8px;right:60px;bottom:230px}#ready{top:auto;bottom:300px}}
 body.noanim *{animation:none!important;transition:none!important}
+/* ---------- 모바일 터치 v4 — 배그 모바일·콜 오브 듀티 모바일 기본 배치 기준 ----------
+   왼쪽 아래 이동 스틱 + 그 위 왼손 사격 / 아래 가운데 체력·무기 / 오른쪽: 큰 사격(오른쪽 절반 가운데쯤, 모서리 X)
+   주변에 조준·점프·장전·궁극·수리, 오른쪽 아래 모서리 앉기 / 오른쪽 위 작은 기능 버튼. 크기: 자주 쓰는 버튼 48px↑, 메뉴류 44px, 간격 8px↑ */
+body.touch{--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px);
+ --b:clamp(52px,14vh,64px);--f:clamp(86px,24vh,112px);--fx:calc(var(--sr) + 21vw);--fy:calc(var(--sb) + 30vh)}
+body.touch #perf,body.touch #ult{display:none}
+/* 스틱 (손가락 닿은 곳에 생김, 평소엔 자리만 흐리게) */
+#stkH{position:absolute;left:calc(var(--sl) + 120px);bottom:calc(var(--sb) + 26vh);width:120px;height:120px;transform:translate(-50%,50%);border-radius:50%;border:2px dashed rgba(255,230,200,.2);display:flex;align-items:center;justify-content:center;font-size:10px;color:rgba(255,230,200,.38);pointer-events:none;transition:opacity .15s}
+#stkH::after{content:'';position:absolute;width:44px;height:44px;border-radius:50%;background:rgba(255,230,200,.07)}
+#tc.stk #stkH{opacity:0}
+#stkB{position:absolute;width:128px;height:128px;margin:-64px 0 0 -64px;border-radius:50%;border:2px solid rgba(216,168,74,.6);background:radial-gradient(circle,rgba(28,19,34,.1) 0 38%,rgba(28,19,34,.5) 72%);display:none}
+#stkK{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;background:radial-gradient(circle at 40% 35%,rgba(255,244,220,.75),rgba(216,168,74,.7) 55%,rgba(122,90,36,.75));border:2px solid rgba(255,226,160,.8);box-shadow:0 3px 8px rgba(0,0,0,.5)}
+/* 버튼 공통: right/bottom 값이 버튼 '가운데' 위치 */
+.tb{position:absolute;width:var(--b);height:var(--b);transform:translate(50%,50%);border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:9px;line-height:1;color:#f4ead8;text-shadow:1px 1px 0 #000;
+ background:radial-gradient(circle at 50% 30%,rgba(66,46,80,.6),rgba(18,12,24,.6));border:2px solid rgba(216,168,74,.5);box-shadow:0 0 0 1px rgba(0,0,0,.5),inset 0 -3px 0 rgba(0,0,0,.3);transition:transform .06s,background .1s}
+.tb i{font-style:normal;font-size:20px;line-height:1}
+.tb.pr{transform:translate(50%,50%) scale(.9);background:radial-gradient(circle at 50% 30%,rgba(110,80,50,.8),rgba(40,26,20,.8))}
+.tb.on{background:radial-gradient(circle at 50% 30%,rgba(250,210,120,.9),rgba(176,122,32,.9));border-color:#ffe2a0;color:#1a1008;text-shadow:none}
+/* 사격 (오른쪽) · 왼손 사격 */
+#bFire,#bFireL{width:var(--f);height:var(--f);font-size:11px;border:3px solid rgba(255,200,120,.75);background:radial-gradient(circle at 50% 30%,rgba(190,70,40,.55),rgba(70,16,12,.6))}
+#bFire i{font-size:32px}#bFire.on,#bFireL.on{background:radial-gradient(circle at 50% 30%,rgba(255,140,80,.9),rgba(170,40,20,.9));color:#fff;text-shadow:1px 1px 0 #000}
+#bFire{right:var(--fx);bottom:var(--fy)}
+#bFireL{left:calc(var(--sl) + 64px);right:auto;bottom:calc(var(--sb) + 58vh);width:64px;height:64px;transform:translate(-50%,50%)}#bFireL i{font-size:20px}#bFireL.pr{transform:translate(-50%,50%) scale(.9)}
+/* 사격 둘레 */
+#bAds{right:calc(var(--fx) - 72px);bottom:calc(var(--fy) + 62px)}
+#bRel{right:calc(var(--fx) + 80px);bottom:calc(var(--fy) + 14px)}
+#bUlt{right:calc(var(--fx) + 30px);bottom:calc(var(--fy) + 94px)}
+#bUse{right:calc(var(--fx) + 94px);bottom:calc(var(--fy) + 76px);width:50px;height:50px}
+/* 오른쪽 끝: 점프 · 모서리 앉기 */
+#bJmp{right:calc(var(--sr) + 54px);bottom:calc(var(--fy) + 6px)}
+#bCrouch{right:calc(var(--sr) + 54px);bottom:calc(var(--sb) + 48px)}
+#bUlt::before{content:'';position:absolute;inset:-6px;border-radius:50%;background:conic-gradient(#ffd23a calc(var(--u,0)*1turn),rgba(0,0,0,.4) 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%)}
+#bUlt.noset{opacity:.45}#bUlt.ready{border-color:#ffd23a;animation:pulse .6s steps(2) infinite}
+/* 오른쪽 위: 작은 기능 버튼 */
+#uRow{position:absolute;right:calc(var(--sr) + 8px);top:calc(var(--st) + 6px);display:flex;gap:8px}
+.tb.ut{position:relative;width:44px;height:44px;transform:none;border-radius:12px;font-size:9px}.tb.ut i{font-size:16px}.tb.ut.pr{transform:scale(.9)}
+#bPause{margin-left:4px}
+#bElem .ob,body.building #bElem .nb{display:none}body.building #bElem .ob{display:inline}
+/* HUD 배치 */
+body.touch #tl{left:calc(var(--sl) + 10px);top:calc(var(--st) + 8px);width:min(300px,36vw)}
+body.touch #tr{right:calc(var(--sr) + 10px);top:calc(var(--st) + 58px)}
+body.touch #slots{left:50%;transform:translateX(-50%);width:min(300px,34vw)}
+body.touch #bl{left:auto;right:calc(50% + min(300px,34vw)/2 + 8px);bottom:calc(var(--sb) + 8px);transform:none}
+body.touch #faceW{width:66px;height:66px}body.touch #faceI{inset:9px}body.touch #htB{height:4px;border:0;width:50px;margin-top:8px}
+body.touch #slots{bottom:calc(var(--sb) + 6px);gap:4px}
+body.touch .slot{flex:1;width:auto;min-height:40px;padding:3px 5px;border-radius:6px}body.touch .slot span{font-size:11px}body.touch .slot small{font-size:10px}
+body.touch #ready{top:auto;bottom:calc(var(--sb) + 58px);min-height:44px;padding:6px 14px;border-radius:8px}
+body.touch.building #bl{display:none}
+body.touch #build{left:50%;transform:translateX(-50%);width:min(420px,44vw);bottom:calc(var(--sb) + 6px);align-items:center}
+body.touch .bi{border-radius:6px}
+/* 세로로 들면: 게임 멈추고 돌려달라고 안내 (모바일 FPS는 가로 전용) */
+#rot{position:fixed;inset:0;z-index:40;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(14,10,18,.94);color:#ffd890;font-size:16px;text-align:center}
+#rot i{font-style:normal;font-size:54px;animation:rot 1.6s steps(4) infinite}#rot small{color:var(--mute);font-size:12px}
+@keyframes rot{0%,30%{transform:rotate(0)}60%,100%{transform:rotate(-90deg)}}
+body.touch.portrait:not(.inmenu) #rot{display:flex}
+/* 낮은 화면: 메뉴 버튼을 두 줄로 */
+@media (max-height:460px){#menu .box{max-width:640px;padding:12px 16px;display:grid;grid-template-columns:1fr 1fr;gap:0 8px;align-content:start}#menu .box>*:not(.mb){grid-column:1/-1}#menu h1{font-size:26px;margin:0}#menu .mb{min-height:40px;margin-top:6px;font-size:14px}#menu .mb.go{grid-column:1/-1}.pan .box{padding:12px 16px}}
+/* 낮은 가로 화면(작은 폰) */
+@media (max-height:360px){body.touch #tl{width:230px}body.touch #preview{display:none!important}}
+
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="xh" class="ov"></div>
 <svg id="hm" class="ov" viewBox="0 0 24 24"><g stroke="#fff" stroke-width="3"><path d="M3 3l5 5M21 3l-5 5M3 21l5-5M21 21l-5-5"/></g></svg>
-<div id="hdir" class="ov"></div><div id="hurt" class="ov"></div><div id="vig" class="ov"></div><div id="flash" class="ov"></div>
+<div id="hdir" class="ov"></div><div id="hurt" class="ov"></div><div id="lowhp" class="ov"></div><div id="vig" class="ov"></div><div id="flash" class="ov"></div>
 <div id="dn" class="ov"></div><div id="perf" class="ov"></div>
-<div id="tc"><div id="stkB"><div id="stkK"></div></div>
- <div class="tb" id="bJmp"><i>▲</i>점프</div><div class="tb" id="bAds"><i>◎</i>조준</div><div class="tb" id="bFire"><i>✹</i>사격</div><div class="tb" id="bRel"><i>↻</i>장전</div><div class="tb" id="bUlt"><i>★</i>궁극</div>
- <div id="uRow"><div class="tb ut" id="bBuild"><i>▦</i>건설</div><div class="tb ut" id="bBench"><i>✎</i>작업대</div><div class="tb ut" id="bBase"><i>⌂</i>기지</div><div class="tb ut" id="bUse"><i>✚</i>수리</div><div class="tb ut" id="bCrouch"><i>▼</i>앉기</div><div class="tb ut" id="bTp"><i>◉</i>3인칭</div><div class="tb ut" id="bElem"><i>◇</i>원소</div><div class="tb ut" id="bPause"><i>Ⅱ</i>메뉴</div></div></div>
+<div id="tc"><div id="stkH"><span>이동</span></div><div id="stkB"><div id="stkK"></div></div>
+ <div class="tb" id="bFireL"><i>✹</i>사격</div><div class="tb" id="bFire"><i>✹</i>사격</div><div class="tb" id="bJmp"><i>▲</i>점프</div><div class="tb" id="bRel"><i>↻</i>장전</div><div class="tb" id="bAds"><i>◎</i>조준</div>
+ <div class="tb" id="bCrouch"><i>▼</i>앉기</div><div class="tb" id="bUse"><i>✚</i>수리</div><div class="tb" id="bUlt"><i>★</i>궁극</div>
+ <div id="uRow"><div class="tb ut" id="bBuild"><i>▦</i>건설</div><div class="tb ut" id="bBench"><i>✎</i>작업대</div><div class="tb ut" id="bBase"><i>⌂</i>기지</div><div class="tb ut" id="bElem"><i>◇</i><span class="nb">원소</span><span class="ob">철거</span></div><div class="tb ut" id="bTp"><i>◉</i>3인칭</div><div class="tb ut" id="bPause"><i>Ⅱ</i>메뉴</div></div></div>
 <div id="hud">
  <div id="tl"><div id="coreBar"><i id="coreF"></i><span id="coreT"></span></div><div id="wave"></div><div id="preview" style="display:none"></div>
   <div id="lanes"><span id="lane0" style="display:none">남쪽 길</span><span id="lane1" style="display:none">동쪽 길</span><span id="lane2" style="display:none">서쪽 길</span></div></div>
  <div id="bosses"></div>
  <div id="tr"><div id="inv"></div><div id="floorRow"><span id="lean"></span><span id="floor"></span></div></div>
- <div id="bl"><div class="bar2"><i id="hpF"></i><span id="hpT"></span></div><div class="bar2"><i id="mnF"></i><span>마나</span></div><div class="bar2"><i id="xpF"></i><span id="lvT"></span></div><div class="bar2" id="htB" style="display:none"><i id="htF"></i><span id="htT">열</span></div></div>
+ <div id="bl"><div id="faceW"><svg id="ring" viewBox="0 0 100 100"><circle class="tk" cx="50" cy="50" r="45" transform="rotate(100 50 50)"/><circle class="tk" cx="50" cy="50" r="45" transform="translate(100,0) scale(-1,1) rotate(100 50 50)"/><circle id="hpA" cx="50" cy="50" r="45" transform="rotate(100 50 50)"/><circle id="mnA" cx="50" cy="50" r="45" transform="translate(100,0) scale(-1,1) rotate(100 50 50)"/></svg><div id="faceI"><canvas id="faceC" width="16" height="16"></canvas></div><span id="lvT"></span></div><div class="bar2" id="htB" style="display:none"><i id="htF"></i><span id="htT">열</span></div></div>
  <div id="slots"></div>
  <div id="build" style="display:none"><div id="bWhy"></div><div id="bList"></div></div>
  <div id="ult"><i id="ultF"></i><span id="ultN"></span></div>
- <button id="ready" style="display:none">레이드 시작 (G)</button>
+ <button id="ready" style="display:none">레이드 시작<span class="only-pc"> (G)</span></button>
  <div id="banner"></div><div id="toast"></div>
 </div>
+<div id="rot"><i>📱</i><b>가로로 돌려주세요</b><small>세로 화면에서는 게임이 잠시 멈춰요</small></div>
 <div id="cards"><div id="cTitle"></div><div id="cList"></div><button id="cReroll"></button></div>
 <div id="chest"><div id="chTitle"></div><div id="chRoll"></div><div id="chGot"></div><button id="chOk">받기</button></div>
 <div id="bench"></div>
@@ -200,7 +265,7 @@ body.noanim *{animation:none!important;transition:none!important}
 <div class="pan" id="over"><div class="box"><h1 id="oTitle"></h1><p id="oBody2"></p><button class="mb go" id="oMenu">메뉴로</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/data.js"></script><script src="js/parts.js"></script><script src="js/vox_base.js"></script><script src="js/vox.js"></script><script src="js/world.js"></script><script src="js/env.js"></script><script src="js/gv_base.js"></script><script src="js/base3d.js"></script><script src="js/fort.js"></script><script src="js/gun3d.js"></script>
-<script src="js/bench.js"></script><script src="js/game.js"></script><script src="js/feel.js"></script><script src="js/sys.js"></script><script src="js/juice.js"></script>
-<script src="js/test.js"></script><script src="js/probe.js"></script>
+<script src="js/bench.js"></script><script src="js/game.js"></script><script src="js/feel.js"></script><script src="js/face.js"></script><script src="js/sys.js"></script><script src="js/juice.js"></script>
+<script>/* 점검용 스크립트는 #test · #shot · #walk 주소일 때만 불러옴 */if(/test|shot|walk/.test(location.hash))for(const f of ['test','probe'])document.write('<script src="js/'+f+'.js"><\/script>');</script>
 <script>UI.boot();</script>
 </body></html>
