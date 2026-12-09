@@ -11,7 +11,7 @@ const leanCount=t=>G.lean.filter(x=>x===t).length;
 const card=id=>G.cards[id]||0;
 /* ---------- 플레이어 ---------- */
 const pl={p:new V3(0,0,4),vy:0,vel:new V3(),yaw:Math.PI,pitch:-.05,gr:false,eye:1.55,ads:0,cd:0,bob:0,bloom:0,hp:100,max:100,hurtT:9,down:0,reload:0,mana:100,manaMax:100,spin:0,shots:0,elem:0,regenT:0,crouch:0,hgt:1.62,tp:false};
-const floorOf=y=>y<3?0:y<9?1:2;
+const floorOf=y=>y<2.9?0:y<5.9?1:2;// 한 층 3m (기지 2층·3층 발판 = 3m·6m)
 const keys={};let mL=false,mR=false,adsT=false,jumpQ=false,mdx=0,mdy=0,freeLook=false,mx=0;
 function hitP(p,h){const r=.26,x0=Math.floor((p.x-r)/F)+W.OX,x1=Math.floor((p.x+r)/F)+W.OX,z0=Math.floor((p.z-r)/F)+W.OZ,z1=Math.floor((p.z+r)/F)+W.OZ,y0=Math.floor((p.y+.002)/F),y1=Math.floor((p.y+(h||(p===pl.p?pl.hgt:1.62)))/F);
   for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)if(W.solid(x,y,z))return true;return false;}
@@ -130,13 +130,13 @@ const EN=[],LADDERS=[],PICK=[];
 /* 성 밖 추격 · 엄폐 수치: 인지 10m 안·벽에 안 가려지면 돌격(1.2초 동안 6.4 — 플레이어 달리기 5.8보다 빠름) 뒤 4.3으로 추격(걷기 3.8보다 빠름), 동시에 최대 3마리 */
 const AG={see:10,lose:16,max:3,charge:6.4,chargeT:1.2,chase:4.3,cover:.5,wallX:2,windT:.45};
 const rushMat=new THREE.MeshBasicMaterial({color:0xff2a1a});
-function seeP(e){const o=new V3(e.p.x,e.y+1.4,e.p.z),t=new V3(pl.p.x,pl.p.y+1.2,pl.p.z),v=t.clone().sub(o),L=v.length();if(L<.5)return true;v.divideScalar(L);const h=W.rayGrid(o,v,L);return !(h&&h.t<L-.5);}
+function seeP(e){const o=new V3(e.p.x,e.y+1.4,e.p.z),t=new V3(TP.p.x,TP.p.y+1.2,TP.p.z),v=t.clone().sub(o),L=v.length();if(L<.5)return true;v.divideScalar(L);const h=W.rayGrid(o,v,L);return !(h&&h.t<L-.5);}
 function blockedAt(x,z){const [cx,,cz]=W.toCell(new V3(x,0,z));if(!W.inC(cx,0,cz))return false;for(const y of [0,1]){const i=W.ci(cx,y,cz);if(W.CMAT[i]&&!(W.CFL[i]&FL.trap))return true;}return false;}
 const navSpd=e=>e.def.spd*(e.frozen>0||e.rootT>0?0:e.chill>0?.7:1)*(e.slowT>0?1-(e.slowK||.35):1)*(e.trapT>0?.6:1);
 function spawnEnemy(type,dir,elite){const def=D.EN[type],w=G.wave,boss=def.boss,t=boss===1?4:boss===2?5:tierOfWave(w);
   const [dx,dz]=W.ROADS[dir%W.ROADS.length],s=37+rnd(0,2),o=W.roadOff(s)+rnd(-1.4,1.4),p=new V3(dx*s-dz*o,0,dz*s+dx*o);
   const mdl=def.model?VX.char(def.model,t):VX.prop(type,t);S.add(mdl.root);
-  const hpm=D.hpMul(w)*(elite?3:1),sc=boss?1.25:type==='dwarf'?1:1;mdl.root.scale.setScalar(sc*(elite?1.12:1));
+  const hpm=D.hpMul(w)*(elite?3:1)*(window.COOP&&COOP.on&&!COOP.cli?1+.5*COOP.rem.length:1)/* 같이 하기: 한 명 늘 때마다 체력 +50% */,sc=boss?1.25:type==='dwarf'?1:1;mdl.root.scale.setScalar(sc*(elite?1.12:1));
   const e={type,def,mdl,p,yaw:Math.atan2(-p.x,-p.z),hp:def.hp*hpm,max:def.hp*hpm,elite,boss,t,st:'walk',ph:rnd(0,6),atk:rnd(0,1),fl:0,burn:0,burnD:0,chill:0,frozen:0,wet:0,slowT:0,trapT:0,y:0,climb:null,cd:rnd(1,3),abil:rnd(3,6),phase2:false,sc,dead:false,kb:new V3(),spawnT:.45};
   if(def.tunnel){e.st='tunnel';e.target=pickTunnelTarget();}
   if(elite){e.aura=W.glow(new V3(),'#ffc040',1.4,mdl.root);e.aura.position.y=2.1;}
@@ -155,7 +155,7 @@ function dmgEnemy(e,amt,o){if(e.dead||e.st==='tunnel')return 0;if(e.guard&&G.pha
   e.hp-=a;e.fl=.07;e.hk=Math.min(1,Math.max(e.hk||0,.5+a/e.max*4));e.hd=o.dir?o.dir.clone().setY(0).normalize():(e.hd||new V3(0,0,1));if(!e.def.noKB&&o.kb){e.kb.addScaledVector(o.kb,1/(e.boss?4:1));}
   if(G.opts.nums)UI().num(e.p.clone().setY(e.y+enBox(e).h+.2),Math.round(a),o.crit?'cr':ty==='phys'||ty==='exp'?'':ty);
   if(e.boss&&!e.phase2&&e.hp<e.max*.5){e.phase2=true;hitstop(120);UI().banner(e.def.n+' — 분노','#ff5470');}
-  if(e.hp<=0)kill(e,o.dir||new V3(0,0,1));return a;}
+  if(window.COOP&&COOP.cli){COOP.hit(e,a);return a;}if(e.hp<=0)kill(e,o.dir||new V3(0,0,1));return a;}
 function steam(e){e.frozen=0;e.chill=0;const c=e.p.clone().setY(1);burst(c,['#ffffff','#e0f0ff','#b0c8d8'],26,5,.12,.8,-1);flashAt(c,'#e0f4ff',3,.25);
   for(const n of EN)if(!n.dead&&n.p.distanceTo(e.p)<3){n.wet=3;if(n!==e)dmgEnemy(n,60*(1+.25*card('combo')),{type:'magic'});}e.wet=3;}
 function kill(e,d){if(e.dead)return;e.dead=true;G.stats.kills++;
@@ -215,9 +215,11 @@ function hitStruct(x,y,z,dmg,type,att){const i=W.ci(x,y,z),m=W.CMATS[W.CMAT[i]];
   if(sid&&TUR.has(sid)){hurtTurret(TUR.get(sid),d);return;}
   const r=W.hurtCell(x,y,z,d);if(r===2&&m==='bomb')explode(W.cellCenter(x,y,z),2.4,40,{struct:true,player:true,enemies:true});}
 function meleeTarget(e){// 플레이어가 가까우면 플레이어
-  const dy=Math.abs(pl.p.y-e.y);if(pl.down<=0&&dy<1.4&&Math.hypot(pl.p.x-e.p.x,pl.p.z-e.p.z)<1.25)return 'pl';
+  const dy=Math.abs(TP.p.y-e.y);if(TP.down<=0&&dy<1.4&&Math.hypot(TP.p.x-e.p.x,TP.p.z-e.p.z)<1.25)return 'pl';
   for(const g of SUMMONS)if(!g.dead&&g.p.distanceTo(e.p)<1.2)return g;return null;}
-function thinkE(e,dt){const def=e.def;let mv=false,want=null;e.cd-=dt;e.abil-=dt;
+/* 협동: TP = 이 적이 노리는 플레이어 (혼자면 늘 pl) */
+let TP=null;const hurtTP=(d,src)=>TP===pl?hurtPlayer(d,src):COOP.hurt(TP,d,src);
+function thinkE(e,dt){TP=window.COOP&&COOP.on?COOP.tgt(e):pl;const def=e.def;let mv=false,want=null;e.cd-=dt;e.abil-=dt;
   if(e.burn>0){e.burn-=dt;e.hp-=e.burnD*dt;if(Math.random()<dt*8)W.debris(e.p.clone().setY(e.y+rnd(.3,1.6)),new V3(rnd(-.3,.3),rnd(1,2),rnd(-.3,.3)),.06,[1,.5,.15],.5,-2);if(e.hp<=0){kill(e,new V3());return;}}
   e.chill-=dt;e.frozen-=dt;e.wet-=dt;e.slowT-=dt;e.trapT-=dt;if(e.rootT>0)e.rootT-=dt;if(e.slowT<=0)e.slowK=0;
   if(e.frozen>0){animE(e,false,dt);return;}
@@ -232,7 +234,7 @@ function thinkE(e,dt){const def=e.def;let mv=false,want=null;e.cd-=dt;e.abil-=dt
     if(L<1.1){e.st='walk';e.mdl.root.visible=true;burst(e.p.clone().setY(.1),['#655038','#55422f','#463627'],16,3,.1,1);SND.boom();return;}
     e.p.addScaledVector(d.normalize(),def.spd*1.3*dt);if(Math.random()<dt*10)W.debris(e.p.clone().setY(.05),new V3(rnd(-.6,.6),rnd(1,2.2),rnd(-.6,.6)),.07,W.litUp(W.ALB[W.MI.dirt][1]),.6);return;}
   if(e.st==='climb'){const c=e.climb;c.t+=dt;// 사다리·공성탑 오르기 → 위에서 넘어가 안쪽으로 뛰어내림
-    if(c.ph===0){e.y=Math.min(c.top,e.y+1.3*dt);if(e.y>=c.top){c.ph=1;c.t=0;}}else if(c.ph===1){e.p.addScaledVector(c.dir,1.2*dt);const tg=meleeTarget(e);if(tg==='pl'&&e.cd<=0){e.cd=def.rate;hurtPlayer(def.dmg,e.p);}if(c.t>1.4){c.ph=2;e.vy=1;}}
+    if(c.ph===0){e.y=Math.min(c.top,e.y+1.3*dt);if(e.y>=c.top){c.ph=1;c.t=0;}}else if(c.ph===1){e.p.addScaledVector(c.dir,1.2*dt);const tg=meleeTarget(e);if(tg==='pl'&&e.cd<=0){e.cd=def.rate;hurtTP(def.dmg,e.p);}if(c.t>1.4){c.ph=2;e.vy=1;}}
     else{e.vy-=14*dt;e.y+=e.vy*dt;e.p.addScaledVector(c.dir,1*dt);if(e.y<=0){e.y=0;e.st='walk';e.climb=null;}}
     animE(e,true,dt);return;}
   // 원거리: 궁수 · 마법사 · 투석기 · 용사 마법사
@@ -240,13 +242,13 @@ function thinkE(e,dt){const def=e.def;let mv=false,want=null;e.cd-=dt;e.abil-=dt
   if(e.type==='tower'&&e.deployed){animE(e,false,dt);return;}
   // 보스 기술
   if(e.boss)bossAbil(e,dt);
-  if(!def.range&&!def.siege&&e.y<.1){const pd=Math.hypot(pl.p.x-e.p.x,pl.p.z-e.p.z),out=pl.out&&pl.down<=0&&G.phase==='raid';
+  if(!def.range&&!def.siege&&e.y<.1){const pd=Math.hypot(TP.p.x-e.p.x,TP.p.z-e.p.z),out=TP.out&&TP.down<=0&&G.phase==='raid';
     if(e.aggro&&(!out||pd>AG.lose))e.aggro=false;
     if(!e.aggro&&out&&pd<AG.see&&EN.reduce((n,o)=>n+(o.aggro&&!o.dead?1:0),0)<AG.max&&seeP(e)){e.aggro=true;e.windT=AG.windT;e.chargeT=AG.chargeT;UI().num(e.p.clone().setY(e.y+enBox(e).h+.4),'!','rush');tn(150,.28,.16,'sawtooth');tn(95,.4,.12,'square');}
-    if(e.aggro){const dx=pl.p.x-e.p.x,dz=pl.p.z-e.p.z,d=Math.hypot(dx,dz);e.yaw=Math.atan2(dx,dz);
+    if(e.aggro){const dx=TP.p.x-e.p.x,dz=TP.p.z-e.p.z,d=Math.hypot(dx,dz);e.yaw=Math.atan2(dx,dz);
       if(e.windT>0)e.windT-=dt;else{e.chargeT-=dt;if(e.chargeT>0){e.ph+=dt*9;if(Math.random()<dt*40){W.debris(new V3(e.p.x+rnd(-.2,.2),.06,e.p.z+rnd(-.2,.2)),new V3(rnd(-.9,.9)-dx/d*1.5,rnd(.6,1.6),rnd(-.9,.9)-dz/d*1.5),.09,[.6,.5,.38],.5);if(Math.random()<.45)W.debris(new V3(e.p.x,e.y+rnd(.6,1.5),e.p.z),new V3(-dx/d*2,rnd(.1,.5),-dz/d*2),.05,[1,.25,.1],.3,-1,1);}}}
       if(e.windT<=0&&d>1.05){const sp=(e.chargeT>0?AG.charge:AG.chase)*(navSpd(e)/def.spd),nx=e.p.x+dx/d*sp*dt,nz=e.p.z+dz/d*sp*dt;if(blockedAt(nx,nz))e.aggro=false;else{e.p.x=nx;e.p.z=nz;mv=true;}}
-      if(e.aggro){if(meleeTarget(e)==='pl'&&e.cd<=0){e.cd=def.rate*(e.elite?.8:1);e.swing=.35;hurtPlayer(def.dmg*(e.elite?1.5:1),e.p);}
+      if(e.aggro){if(meleeTarget(e)==='pl'&&e.cd<=0){e.cd=def.rate*(e.elite?.8:1);e.swing=.35;hurtTP(def.dmg*(e.elite?1.5:1),e.p);}
         for(const o of EN)if(o!==e&&!o.dead&&o.st!=='tunnel'&&Math.abs(o.y-e.y)<.5){const ox=e.p.x-o.p.x,oz=e.p.z-o.p.z,od=Math.hypot(ox,oz);if(od<.45&&od>0){e.p.x+=ox/od*(.45-od)*.5;e.p.z+=oz/od*(.45-od)*.5;}}
         animE(e,mv,dt);return;}}}
   if(e.guard){const gx=e.guard.x-e.p.x,gz=e.guard.z-e.p.z,gd=Math.hypot(gx,gz);if(gd>.6){const sp=navSpd(e);e.p.x+=gx/gd*sp*dt;e.p.z+=gz/gd*sp*dt;e.yaw=Math.atan2(gx,gz);animE(e,true,dt);}else animE(e,false,dt);return;}// 경비: 자리로 돌아가 대기
@@ -260,9 +262,9 @@ function thinkE(e,dt){const def=e.def;let mv=false,want=null;e.cd-=dt;e.abil-=dt
     if(def.ladder&&!e.placed&&W.colTop(bx,bz)>=2){e.placed=1;placeLadder(bx,bz,st.dir,e);}
     if(e.type==='tower'){e.deployed=1;const top=W.colTop(bx,bz);LADDERS.push({x:bx,z:bz,top:top+1,hp:e.hp,tower:e,dead:false});UI().banner('공성탑이 성벽에 붙었어요','#ffc040');return;}
     want={block:[bx,bz]};}
-  e.engaged=!!want;if(want){e.yaw=Math.atan2((want==='pl'?pl.p.x:want==='core'?0:want.p?want.p.x:W.cellCenter(want.block[0],0,want.block[1]).x)-e.p.x,(want==='pl'?pl.p.z:want==='core'?0:want.p?want.p.z:W.cellCenter(want.block[0],0,want.block[1]).z)-e.p.z);
+  e.engaged=!!want;if(want){e.yaw=Math.atan2((want==='pl'?TP.p.x:want==='core'?0:want.p?want.p.x:W.cellCenter(want.block[0],0,want.block[1]).x)-e.p.x,(want==='pl'?TP.p.z:want==='core'?0:want.p?want.p.z:W.cellCenter(want.block[0],0,want.block[1]).z)-e.p.z);
     if(e.cd<=0){e.cd=def.rate*(e.elite?.8:1);e.swing=.35;const dm=def.dmg*(e.elite?1.5:1);
-      if(want==='pl')hurtPlayer(dm,e.p);else if(want==='core'){G.core.hp-=dm;UI().coreHit();}else if(want.p){want.hp-=dm;}else{const c=ensureCell(want.block[0],want.block[1]);if(c)hitStruct(c[0],c[1],c[2],dm*(def.wallX||1),'phys',e);}}}
+      if(want==='pl')hurtTP(dm,e.p);else if(want==='core'){G.core.hp-=dm;UI().coreHit();}else if(want.p){want.hp-=dm;}else{const c=ensureCell(want.block[0],want.block[1]);if(c)hitStruct(c[0],c[1],c[2],dm*(def.wallX||1),'phys',e);}}}
   else{let sp=navSpd(e)*(e.boss&&e.phase2?1.25:1);if(def.back){const ahead=EN.some(o=>!o.dead&&o!==e&&!o.def.back&&Math.hypot(o.p.x,o.p.z)<Math.hypot(e.p.x,e.p.z)-3);if(!ahead)sp*=.4;}
     if(def.siege&&e.type==='catapult'&&(e.stT||0)<=STRUCT_T*3){const r=Math.hypot(e.p.x,e.p.z);if(r<34){e.stT=(e.stT||0)+dt;animE(e,false,dt);return;}}
     e.p.addScaledVector(st.dir,sp*dt);e.yaw+=Math.atan2(Math.sin(Math.atan2(st.dir.x,st.dir.z)-e.yaw),Math.cos(Math.atan2(st.dir.x,st.dir.z)-e.yaw))*Math.min(1,dt*8);mv=true;}
@@ -297,7 +299,7 @@ function placeLadder(bx,bz,dir,e){const top=W.colTop(bx,bz),mdl=VX.prop('ladder'
 /* 원거리 표적: 고층 구조물 · 플레이어 (기획서 10장) */
 function highestStruct(e,range){let best=null,bh=1;for(let z=0;z<NZ;z+=2)for(let x=0;x<NX;x+=2){const h=W.colTop(x,z);if(h>bh){const c=W.cellCenter(x,h-1,z);if(c.distanceTo(e.p)<range){bh=h;best={p:c,cell:[x,h-1,z]};}}}return best;}
 function rangedTarget(e){const def=e.def;if(e.type==='catapult'){if((e.stT||0)>STRUCT_T*3)return null;/* 투석기도 60초 쏘면 다가옴 */const h=highestStruct(e,def.range);if(h)return h;return null;}
-  const pd=Math.hypot(pl.p.x-e.p.x,pl.p.z-e.p.z);if(pl.down<=0&&pd<def.range&&(e.type==='archer'||floorOf(pl.p.y)>0||e.boss)){return {p:pl.p.clone().setY(pl.p.y+1.2),pl:true};}
+  const pd=Math.hypot(TP.p.x-e.p.x,TP.p.z-e.p.z);if(TP.down<=0&&pd<def.range&&(e.type==='archer'||floorOf(TP.p.y)>0||e.boss)){return {p:TP.p.clone().setY(TP.p.y+1.2),pl:true};}
   if((e.stT||0)>STRUCT_T)return null;/* 구조물만 쏘며 버티는 시간 제한: 넘으면 다가와 싸움 (안 그러면 웨이브가 안 끝남) */
   if(e.type==='archer'||e.type==='mage'){const h=highestStruct(e,def.range);if(h&&h.cell[1]>=5)return h;}if(e.type==='hmage'){const h=highestStruct(e,def.range);if(h)return h;}return null;}
 const STRUCT_T=20;
@@ -309,7 +311,7 @@ function bossAbil(e,dt){if(e.abil>0)return;const d=e.p.length();
       const dir=W.navStep(e.p).dir;e.kb.addScaledVector(dir,9);UI().banner('성기사단장 돌진!','#ff5470');for(let k=0;k<8;k++)setTimeout(()=>{if(e.dead)return;const [cx,,cz]=W.toCell(e.p.clone().addScaledVector(dir,1));for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(let y=0;y<3;y++)if(W.inC(cx+dx,y,cz+dz))hitStruct(cx+dx,y,cz+dz,60,'phys',e);},k*120);}
     else{e.abil=e.phase2?6:10;// 방패 충격파
       const c=e.p.clone().setY(.4);burst(c,ECOL.holy,40,7,.12,.7,0);flashAt(c,'#ffd880',6,.3);doShake(.25,.3);
-      if(pl.p.distanceTo(e.p)<6){hurtPlayer(25,e.p);const k=pl.p.clone().sub(e.p).setY(0).normalize();pl.vel.addScaledVector(k,8);pl.vy=4;}
+      if(pl.p.distanceTo(e.p)<6){hurtPlayer(25,e.p);const k=pl.p.clone().sub(e.p).setY(0).normalize();pl.vel.addScaledVector(k,8);pl.vy=4;}if(window.COOP&&COOP.on)for(const r of COOP.rem)if(!r.down&&r.p.distanceTo(e.p)<6)COOP.hurt(r,25,e.p);
       const [cx,,cz]=W.toCell(e.p);for(let dx=-6;dx<=6;dx++)for(let dz=-6;dz<=6;dz++)if(dx*dx+dz*dz<=36)for(let y=0;y<3;y++)if(W.inC(cx+dx,y,cz+dz)&&W.CMAT[W.ci(cx+dx,y,cz+dz)])hitStruct(cx+dx,y,cz+dz,80,'exp',e);}}
   else if(e.type==='warrior'){e.abil=e.phase2?5:7;const dir=W.navStep(e.p).dir;e.kb.addScaledVector(dir,8);for(let k=0;k<6;k++)setTimeout(()=>{if(e.dead)return;const [cx,,cz]=W.toCell(e.p.clone().addScaledVector(dir,1));
       burst(e.p.clone().setY(1),ECOL.fire,10,3,.1,.5,-1);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(let y=0;y<3;y++)if(W.inC(cx+dx,y,cz+dz))hitStruct(cx+dx,y,cz+dz,50,'fire',e);},k*130);}
@@ -319,9 +321,10 @@ const PR=[],projG=new THREE.BoxGeometry(1,1,1);
 const PCOL={bolt:'#c890ff',fire:'#ff7a30',ice:'#8fd8ff',light:'#c890ff',life:'#6ae07c',arcane:'#a868ff',arrow:'#c8a070',rock:'#7e756b',fireball:'#ff7a30',mbolt:'#a868ff',cball:'#2a2a2e',shell:'#40f0d0',missile:'#ffc060'};
 function spawnProj(o){const col=PCOL[o.elem||o.kind]||'#ffffff';const glow=['arrow','rock','cball'].includes(o.kind)?null:W.glow(o.p,col,o.kind==='shell'?.9:.5);
   const m=new THREE.Mesh(projG,new THREE.MeshBasicMaterial({color:new THREE.Color(col)}));const s=o.kind==='rock'?.4:o.kind==='arrow'?.05:o.kind==='cball'?.18:.12;m.scale.set(s,s,o.kind==='arrow'?.6:s);m.position.copy(o.p);S.add(m);
-  o.m=m;o.glow=glow;o.t=0;o.hit=new Set();PR.push(o);return o;}
+  o.m=m;o.glow=glow;o.t=0;o.hit=new Set();PR.push(o);if(o.owner!=='pl'&&!o.vis&&window.COOP&&COOP.on&&!COOP.cli)COOP.prj(o);return o;}
 function killProj(i){const o=PR[i];S.remove(o.m);o.m.material.dispose();if(o.glow){S.remove(o.glow);o.glow.material.dispose();}PR.splice(i,1);}
 function updProj(dt){for(let i=PR.length;i--;){const o=PR[i];o.t+=dt;if(o.t>o.life){if(o.field)spawnField(o.p.clone(),o);killProj(i);continue;}
+    if(o.vis){o.v.y-=(o.grav||0)*dt;const st=o.v.clone().multiplyScalar(dt);if(o.p.y<0||W.rayGrid(o.p,st.clone().normalize(),st.length()+.05)||pl.p.clone().setY(pl.p.y+1).distanceTo(o.p)<.6){killProj(i);continue;}o.p.add(st);o.m.position.copy(o.p);if(o.glow)o.glow.position.copy(o.p);if(o.kind==='arrow')o.m.lookAt(o.p.clone().add(o.v));continue;}
     if(o.home&&o.owner==='pl'){let best=null,bd=8;for(const e of EN){if(e.dead||e.st==='tunnel')continue;const d=e.p.clone().setY(e.y+1).distanceTo(o.p);if(d<bd){bd=d;best=e;}}if(best){const want=best.p.clone().setY(best.y+1).sub(o.p).normalize().multiplyScalar(o.v.length());o.v.lerp(want,Math.min(1,dt*o.home));}}
     if(o.missile){const tg=o.missile;if(!tg.dead){const want=tg.p.clone().setY(tg.y+.8).sub(o.p);const sp=o.v.length()+dt*14;o.v.lerp(want.normalize().multiplyScalar(sp),Math.min(1,dt*3*(o.t>.3?1:0)));}if(Math.random()<.6)W.debris(o.p,new V3(rnd(-.3,.3),rnd(-.3,.3),rnd(-.3,.3)),.08,[.9,.85,.8],.5,-1);}
     o.v.y-=(o.grav||0)*dt;const step=o.v.clone().multiplyScalar(dt),L=step.length(),dir=step.clone().normalize();
@@ -333,7 +336,7 @@ function updProj(dt){for(let i=PR.length;i--;){const o=PR[i];o.t+=dt;if(o.t>o.li
       for(const l of LADDERS)if(!done&&!l.dead&&!l.tower&&l.p&&o.p.distanceTo(l.p.clone().setY(1))<1.2){hurtLadder(l,o.dmg);done=true;}
       if(done){killProj(i);continue;}if(wh){const hp=o.p.clone().addScaledVector(dir,wh.t);if(o.expl)explode(hp,o.expl,o.dmg,{enemies:true,kb:o.kb,fire:o.fire,elem:o.elem,w:o.w,pl:o.pl});else if(o.field)spawnField(hp,o);else impact(hp,o.elem||'arcane');killProj(i);continue;}}
     else{// 적 탄: 플레이어 · 구조물 · 소환수
-      const pc=pl.p.clone().setY(pl.p.y+1);if(pl.down<=0&&pc.distanceTo(o.p)<.55+o.r){if(o.expl)explode(o.p,o.expl,o.dmg,{struct:true,player:true});else hurtPlayer(o.dmg,o.src?o.src.p:null);killProj(i);continue;}
+      const pc=pl.p.clone().setY(pl.p.y+1),rp=window.COOP&&COOP.on?COOP.rem.find(r=>!r.down&&r.p.clone().setY(r.p.y+1).distanceTo(o.p)<.55+o.r):null;if(rp&&!o.expl){COOP.hurt(rp,o.dmg,o.src?o.src.p:null);killProj(i);continue;}if(pl.down<=0&&pc.distanceTo(o.p)<.55+o.r){if(o.expl)explode(o.p,o.expl,o.dmg,{struct:true,player:true});else hurtPlayer(o.dmg,o.src?o.src.p:null);killProj(i);continue;}
       for(const g of SUMMONS)if(!g.dead&&g.p.clone().setY(1).distanceTo(o.p)<.7){g.hp-=o.dmg;killProj(i);o.gone=1;break;}if(o.gone)continue;
       if(wh&&!wh.ground&&W.inC(wh.cx,wh.cy,wh.cz)){const ci=W.ci(wh.cx,wh.cy,wh.cz),m=W.CMATS[W.CMAT[ci]];
         if(m==='mirror'&&Math.random()<.3+((W.CFL[ci]&FL.mirFe)?.1:0)){o.v.multiplyScalar(-1);o.owner='tur';o.hit=new Set();o.dmg*=2;flashAt(o.p,'#f4fcff',1,.1);continue;}
@@ -351,7 +354,7 @@ const rr=r*(o.turret||o.pl?1+.15*card('he'):1);if(!o.quiet)SND.boom();flashAt(p,
     {const dd=dmg*(1-.4*d/(rr+.4))*(o.w&&o.w.mz&&o.w.mz.siege&&e.def.siege?o.w.mz.siege:1);dmgEnemy(e,dd,{type:o.w&&o.w.am.elem||'exp',kb:k,dir:k});if(o.w&&!o.noAmmo){applyAmmo(e,dd,o.w,e.p.clone().setY(e.y+.9),{noExpl:1,noChain:1});pxHit(o.w,e,{expl:1});pxKill(o.w,e,{expl:1});}}if(o.fire||card('incen')){e.burn=3;e.burnD=Math.max(e.burnD,6*Math.max(1,card('incen')));}}}
   if((o.fire||card('incen'))&&G.evos.napalm&&o.enemies)ZONES.push({p:p.clone().setY(0),r:rr,t:0,life:3,kind:'fire'});
   if(o.struct){const [cx,cy,cz]=W.toCell(p),R0=Math.ceil(r/CS);for(let y=cy-R0;y<=cy+R0;y++)for(let z=cz-R0;z<=cz+R0;z++)for(let x=cx-R0;x<=cx+R0;x++){if(!W.inC(x,y,z)||!W.CMAT[W.ci(x,y,z)])continue;const d=W.cellCenter(x,y,z).distanceTo(p);if(d<r)hitStruct(x,y,z,dmg*(1-.5*d/r),'exp');}}
-  if(o.player&&dist<r+.5)hurtPlayer(dmg*.4,p);}
+  if(o.player&&dist<r+.5)hurtPlayer(dmg*.4,p);if(o.player&&window.COOP&&COOP.on)for(const rp of COOP.rem)if(rp.p.distanceTo(p)<r+.5)COOP.hurt(rp,dmg*.4,p);}
 /* ---------- 플레이어 사격 ---------- */
 const rayBox=(o,d,a,b,tm0)=>{let t0=0,t1=tm0;for(const k of ['x','y','z']){if(Math.abs(d[k])<1e-9){if(o[k]<a[k]||o[k]>b[k])return -1;continue;}let ta=(a[k]-o[k])/d[k],tb=(b[k]-o[k])/d[k];if(ta>tb)[ta,tb]=[tb,ta];t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)return -1;}return t0;};
 const vk={z:0,vz:0,rx:0,vrx:0};let flT=0;const flash=new THREE.Sprite(new THREE.SpriteMaterial({map:W.glowT,color:new THREE.Color('#ffc070'),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));flash.scale.setScalar(.22);flash.visible=false;VS_.add(flash);
@@ -521,7 +524,7 @@ function validate(cells,it){if(!cells||!cells.length)return [false,'놓을 곳 �
   if(it.kind==='struct'&&it.s.bp.place==='turret'){const [x,y,z]=cells[0];if(y>0)for(const [a,b,c] of cells)if(!W.CMAT[W.ci(a,b-1,c)])return [false,'포탑 아래가 비었음'];return [true,''];}
   if(!W.canSupport(cells.map(c=>[c[0],c[1],c[2],c[3]])))return [false,'받침 없음 — 아래 기둥·벽이 받쳐야 해요'];
   if(it.kind==='block'){const cost=cells[0][1]>=18?2:1;if((G.inv[it.m]||0)<cost)return [false,D.MAT[it.m].n+' 부족'];}
-  else if(cells.some(c=>c[1]>=18)){const need=Math.ceil(cells.length*.5);if((G.inv.wood||0)<need)return [false,'고층 건설비 +50%: 나무 '+need+' 필요'];}
+  else if(cells.some(c=>c[1]>=12)){const need=Math.ceil(cells.length*.5);if((G.inv.wood||0)<need)return [false,'고층 건설비 +50%: 나무 '+need+' 필요'];}
   if(it.kind!=='block'){const c=stampCost(it.s);for(const m in c)if((G.inv[m]||0)<c[m])return [false,'도장 재료 부족: '+D.MAT[m].n+' '+c[m]];}
   return [true,''];}
 function stampCost(s){const c={};for(const q of s.cells){const m=q[3];if(D.MAT[m]&&!D.MAT[m].special)c[m]=(c[m]||0)+1;}return c;}
@@ -579,7 +582,7 @@ function collect(p){if(p.kind==='mat'){G.inv[p.m]=(G.inv[p.m]||0)+p.amt;G.meta.c
 let autoT=null;// 3인칭 자동 사격 목표
 const DOOR={open:false,cells:[]};// 성문: 열면 칸을 비우고 체력 기억, 닫으면 되돌림 (부서진 칸은 안 돌아옴)
 function doorNear(){if(!DOOR.cells.length||pl.p.y>1)return false;const [cx,,cz]=W.toCell(pl.p);return DOOR.cells.some(c=>Math.abs(c.x-cx)<=3&&Math.abs(c.z-cz)<=4);}
-function useDoor(){if(!doorNear())return false;const C=W.CMAT;
+function useDoor(force){if(!force&&!doorNear())return false;const C=W.CMAT;
   // 열 때 칸의 재료·최대 체력·플래그·틀을 기억 → 닫을 때 그대로 되돌림 (부서진 칸은 안 돌아옴)
   if(!DOOR.open){for(const c of DOOR.cells){const i=W.ci(c.x,c.y,c.z);c.hp=C[i]&&(W.CFL[i]&FL.door)?W.CHP[i]:0;if(c.hp){c.m=C[i];c.max=W.CMAX[i];c.fl=W.CFL[i];c.tp=W.CVOX.get(i)||null;W.setCell(c.x,c.y,c.z,null);}}}
   else{for(const c of DOOR.cells){const i=W.ci(c.x,c.y,c.z);if(c.hp&&!C[i]){W.setCell(c.x,c.y,c.z,W.CMATS[c.m],c.max,c.fl,0,0);W.CHP[i]=c.hp;if(c.tp){W.CVOX.set(i,c.tp);W.restamp(c.x,c.y,c.z);}}}unstick(pl.p);}
@@ -602,7 +605,7 @@ function newRun(){runSeed=(Date.now()%2147483646)+1;clearNests();for(const e of 
   G.hyb=false;G.inv=Object.assign({},D.START_INV);const sm=1+.5*(m.u.startmat||0);for(const k in G.inv)G.inv[k]=Math.round(G.inv[k]*sm);
   G.core.max=Math.round(500*(1+.15*(m.u.corehp||0)));G.core.hp=G.core.max;starterFort();{const s=window.FORT?FORT.spawn():[0,0,2.6];pl.p.set(s[0],s[1],s[2]);}pl.yaw=Math.PI;pl.pitch=-.05;pl.hp=pl.max;pl.down=0;equip(0);beginBuild();}
 return {useNest,nestNear,updNests,NESTS,NT,get chan(){return chan;},G,pl,EN,PR,TUR,SUMMONS,LADDERS,PICK,ZONES,BUILD,ELEMS,MAGIC,keys,SND,audio,equip,makeWeapon,rebuildWeapons,tickWeapon,SPR,rangeK,newPart,partBy,bodyModel,applyAmmo,stampCost,fire,reload,hurtPlayer,dmgEnemy,explode,kill,spawnEnemy,spawnProj,beam,bolt,burst,flashAt,doShake,hitstop,ECOL,
- thinkE,updProj,updTurrets,updZones,updPicks,updFx,FX_N:()=>BEAMS.length+FLASH.length,updRaid,updGhost,beginBuild,beginRaid,endRaid,planWave,newRun,starterFort,doPlace,doRemove,doRepair,buildItems,addTurret,removeTurret,addSummon,cellHP,floorOf,heroTier,
+ thinkE,animE,updProj,updTurrets,updZones,updPicks,updFx,FX_N:()=>BEAMS.length+FLASH.length,updRaid,updGhost,beginBuild,beginRaid,endRaid,planWave,newRun,starterFort,doPlace,doRemove,doRepair,buildItems,addTurret,removeTurret,addSummon,cellHP,floorOf,heroTier,
  aimRay,muzzleWorld,vk,flash,useDoor,doorNear,DOOR,get autoT(){return autoT;},set autoT(v){autoT=v;},get flT(){return flT;},set flT(v){flT=v;},get VM(){return VM;},vmG,handG,sparkle,moveP,hitP,card,leanCount,xpNeed,gainXP,
  get mL(){return mL;},set mL(v){mL=v;},get mR(){return mR;},set mR(v){mR=v;},get adsT(){return adsT;},set adsT(v){adsT=v;},get jumpQ(){return jumpQ;},set jumpQ(v){jumpQ=v;},
  get mdx(){return mdx;},set mdx(v){mdx=v;},get mdy(){return mdy;},set mdy(v){mdy=v;},get freeLook(){return freeLook;},set freeLook(v){freeLook=v;},get mx(){return mx;},set mx(v){mx=v;},

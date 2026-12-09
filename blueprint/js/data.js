@@ -78,7 +78,7 @@ const THEMES={swarm:{n:'물량',w:{adv:.8,ladder:.2}},order:{n:'기사단',w:{kn
 const MAXW=50,BOSS_W=25,waveP=w=>1+(w-1)*19/(MAXW-1);
 const budget=w=>{const q=waveP(w);return Math.round(10+6*q+.5*q*q);},hpMul=w=>1+.08*(waveP(w)-1),dirCount=w=>{const q=waveP(w);return q<=4?1:q<=11?2:3;};
 /* ---------- 층 ---------- */
-const FLOORS=[{id:'f1',n:'1층',y0:-1,y1:3,eff:'거치 무기 반동 −40% · 대포 정확도 +20% · 함정 연계'},{id:'mid',n:'중층',y0:3,y1:9,eff:'근접 적이 못 닿음 (사다리 제외) · 사거리 +10%'},{id:'top',n:'고층',y0:9,y1:99,eff:'사거리 +25% · 치명타 +15% · 번개 +20% · 미사일 조준 +30% · 건설비 +50%'}];
+const FLOORS=[{id:'f1',n:'1층',y0:-1,y1:3,eff:'거치 무기 반동 −40% · 대포 정확도 +20% · 함정 연계'},{id:'mid',n:'2층',y0:3,y1:6,eff:'근접 적이 못 닿음 (사다리 제외) · 사거리 +10%'},{id:'top',n:'3층',y0:6,y1:99,eff:'사거리 +25% · 치명타 +15% · 번개 +20% · 미사일 조준 +30% · 건설비 +50%'}];
 /* ---------- 카드 (r: 0 일반 1 희귀 2 영웅 3 전설) ---------- */
 const CARDS=[
  {id:'rapid',n:'연사 장치',t:'gun',r:0,max:3,d:'공속 +10%'},{id:'pierce',n:'관통탄',t:'gun',r:1,max:3,d:'관통 +1'},{id:'crit',n:'치명 조준경',t:'gun',r:2,max:3,d:'치명타 +8%'},

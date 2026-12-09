@@ -110,14 +110,21 @@ function flush(budgetMs){const t0=performance.now();for(const k of dirty){dirty.
 /* ---------- 칸 쓰기 · 피해 · 수리 ---------- */
 let navDirty=true,supDirty=false;const listeners={broken:[],collapse:[]};
 function restamp(x,y,z){stamp(x,y,z);markCell(x,y,z);for(const [dx,dy,dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){const a=x+dx,b=y+dy,c=z+dz;if(inC(a,b,c)&&CMAT[ci(a,b,c)]){stamp(a,b,c);}}}
-function setCell(x,y,z,mat,hp,fl,dir,sid){if(!inC(x,y,z))return;const i=ci(x,y,z);CMAT[i]=mat?CMI[mat]:0;CHP[i]=CMAX[i]=hp||0;CFL[i]=fl||0;CDIR[i]=dir||0;CSID[i]=sid||0;CCHIP[i]=0;CVOX.delete(i);restamp(x,y,z);navDirty=true;if(!mat)supDirty=true;}
+let ro=false,onCell=null;const TPL=new Map();// 협동: ro = 손님(월드는 방장 것) · onCell = 방장이 바뀐 칸 모으기 · TPL = 지운 요새 틀 (문 닫힘 때 되돌림)
+function setCell(x,y,z,mat,hp,fl,dir,sid){if(ro||!inC(x,y,z))return;const i=ci(x,y,z);CMAT[i]=mat?CMI[mat]:0;CHP[i]=CMAX[i]=hp||0;CFL[i]=fl||0;CDIR[i]=dir||0;CSID[i]=sid||0;CCHIP[i]=0;CVOX.delete(i);restamp(x,y,z);navDirty=true;if(!mat)supDirty=true;if(onCell)onCell(i);}
 function chipLevel(i){const f=CHP[i]/CMAX[i];return f>.6?0:f>.3?1:2;}
-function hurtCell(x,y,z,dmg){if(!inC(x,y,z))return 0;const i=ci(x,y,z);if(!CMAT[i]||CMATS[CMAT[i]]==='core')return 0;
-  CHP[i]-=dmg;if(CHP[i]<=0){breakCell(x,y,z,true);return 2;}const cl=chipLevel(i);if(cl!==CCHIP[i]){CCHIP[i]=cl;stamp(x,y,z);markCell(x,y,z);}navDirty=true;return 1;}
-function breakCell(x,y,z,fx){const i=ci(x,y,z),m=CMATS[CMAT[i]];if(!m)return;const sid=CSID[i];
+function hurtCell(x,y,z,dmg){if(ro||!inC(x,y,z))return 0;const i=ci(x,y,z);if(!CMAT[i]||CMATS[CMAT[i]]==='core')return 0;
+  CHP[i]-=dmg;if(CHP[i]<=0){breakCell(x,y,z,true);return 2;}const cl=chipLevel(i);if(cl!==CCHIP[i]){CCHIP[i]=cl;stamp(x,y,z);markCell(x,y,z);if(onCell)onCell(i);}navDirty=true;return 1;}
+function breakCell(x,y,z,fx){if(ro)return;const i=ci(x,y,z),m=CMATS[CMAT[i]];if(!m)return;const sid=CSID[i];
   if(fx){const p=cellCenter(x,y,z);for(let k=0;k<4;k++)debrisCell(p,m,new V3(rnd(-2,2),rnd(1,3.5),rnd(-2,2)),F*rnd(1.2,2));}
-  CMAT[i]=0;CHP[i]=0;CFL[i]=0;CSID[i]=0;CVOX.delete(i);restamp(x,y,z);navDirty=true;supDirty=true;for(const f of listeners.broken)f(x,y,z,m,sid);}
-function repairCell(x,y,z){const i=ci(x,y,z);if(!CMAT[i]||CHP[i]>=CMAX[i])return false;CHP[i]=CMAX[i];if(CCHIP[i]){CCHIP[i]=0;stamp(x,y,z);markCell(x,y,z);}navDirty=true;return true;}
+  CMAT[i]=0;CHP[i]=0;CFL[i]=0;CSID[i]=0;CVOX.delete(i);restamp(x,y,z);navDirty=true;supDirty=true;if(onCell)onCell(i);for(const f of listeners.broken)f(x,y,z,m,sid);}
+function repairCell(x,y,z){if(ro)return false;const i=ci(x,y,z);if(!CMAT[i]||CHP[i]>=CMAX[i])return false;CHP[i]=CMAX[i];if(CCHIP[i]){CCHIP[i]=0;stamp(x,y,z);markCell(x,y,z);}navDirty=true;if(onCell)onCell(i);return true;}
+/* 손님: 방장이 보낸 칸 하나 적용. fall 1 = 무너짐 연출, 2 = 조용히 (월드 통째 받을 때) · tp = 방장 쪽에 요새 틀이 있음 */
+function netSet(i,m,hp,max,fl,dir,sid,tp,fall){if(i<0||i>=NC)return;const x=i%NX,z=Math.floor(i/NX)%NZ,y=Math.floor(i/(NX*NZ));
+  if(!m){if(!CMAT[i]&&!CVOX.has(i))return;const mm=CMATS[CMAT[i]];if(mm&&fall===1){if(FALL.length<fallMax)FALL.push({p:cellCenter(x,y,z),m:mm,t:0,vy:0,c:matCol(mm)});}else if(mm&&!fall){const p=cellCenter(x,y,z);for(let k=0;k<4;k++)debrisCell(p,mm,new V3(rnd(-2,2),rnd(1,3.5),rnd(-2,2)),F*rnd(1.2,2));}
+    const t=CVOX.get(i);if(t&&t.solid)TPL.set(i,t);CMAT[i]=0;CHP[i]=CMAX[i]=0;CFL[i]=0;CSID[i]=0;CCHIP[i]=0;if(t&&t.solid)CVOX.delete(i);restamp(x,y,z);navDirty=true;return;}
+  const was=CMAT[i];CMAT[i]=m;CHP[i]=hp;CMAX[i]=max;CFL[i]=fl;CDIR[i]=dir;CSID[i]=sid;if(tp){if(!CVOX.has(i)&&TPL.has(i))CVOX.set(i,TPL.get(i));}else if(CVOX.has(i)&&CVOX.get(i).solid)CVOX.delete(i);
+  const cl=max?chipLevel(i):0;if(!was||cl!==CCHIP[i]||fall===2){CCHIP[i]=cl;restamp(x,y,z);}navDirty=true;}
 /* ---------- 받침: 땅에서부터 퍼지는 값. 0이면 무너짐 (기획서 9장) ---------- */
 function supportOf(m){return SMAX[m]||3;}
 function recomputeSupport(){CSUP.fill(0);const Q=[[],[],[],[],[],[],[],[],[],[]];
@@ -134,8 +141,8 @@ function canSupport(cells){const S2=new Map();for(const c of cells)S2.set(ci(c[0
   for(const n of S2.values())if(n.v<=0)return false;return true;}
 /* 무너지는 칸: 0.5초 흔들린 뒤 떨어져 부서짐 (기획서 12장) */
 const FALL=[],fallMax=600,fallMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(CS*.98,CS*.98,CS*.98),new THREE.MeshBasicMaterial(),fallMax);fallMesh.count=0;fallMesh.frustumCulled=false;fallMesh.setColorAt(0,new THREE.Color(1,1,1));S.add(fallMesh);
-function collapse(list){for(const i of list){const x=i%NX,z=Math.floor(i/NX)%NZ,y=Math.floor(i/(NX*NZ)),m=CMATS[CMAT[i]],sid=CSID[i];if(FALL.length<fallMax)FALL.push({p:cellCenter(x,y,z),m,t:0,vy:0,c:matCol(m)});
-    CMAT[i]=0;CHP[i]=0;CFL[i]=0;CSID[i]=0;CVOX.delete(i);restamp(x,y,z);for(const f of listeners.broken)f(x,y,z,m,sid,true);}navDirty=true;for(const f of listeners.collapse)f(list.length);}
+function collapse(list){if(ro)return;for(const i of list){const x=i%NX,z=Math.floor(i/NX)%NZ,y=Math.floor(i/(NX*NZ)),m=CMATS[CMAT[i]],sid=CSID[i];if(FALL.length<fallMax)FALL.push({p:cellCenter(x,y,z),m,t:0,vy:0,c:matCol(m)});
+    CMAT[i]=0;CHP[i]=0;CFL[i]=0;CSID[i]=0;CVOX.delete(i);restamp(x,y,z);if(onCell)onCell(i,1);for(const f of listeners.broken)f(x,y,z,m,sid,true);}navDirty=true;for(const f of listeners.collapse)f(list.length);}
 const matCol=m=>{const a=ALB[MI[m==='wood'?'plank':m==='core'?'stone':m]||MI.stone][1];return litUp(a);};
 /* ---------- 파편: 인스턴스 큐브 하나로 수백 개 ---------- */
 const DMAX=TOUCH?700:1800,dGeo=new THREE.BoxGeometry(1,1,1),deb=new THREE.InstancedMesh(dGeo,new THREE.MeshBasicMaterial(),DMAX);deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage);deb.setColorAt(0,new THREE.Color(1,1,1));deb.count=0;deb.frustumCulled=false;S.add(deb);
@@ -205,7 +212,8 @@ function placeCore(){for(let y=0;y<CORE.h;y++)for(let z=CORE.z0;z<CORE.z1;z++)fo
 LAMPS.push({p:[OX,SUB*3.2,OZ],c:[.5,1.1,1.6],r:60});
 function bakeAll(){const t0=performance.now();for(let k=0;k<CHM.length;k++)buildChunk(k);dirty.clear();return Math.round(performance.now()-t0);}
 function clearAll(){CMAT.fill(0);CHP.fill(0);CMAX.fill(0);CFL.fill(0);CDIR.fill(0);CSID.fill(0);CCHIP.fill(0);VOX.fill(0);CVOX.clear();navDirty=true;}
-return {V3,clamp,lerp,rnd,hb,TOUCH,HS,R,S,cam,VS_,vmCam,vmat,PAL,MI,ALB,EMI,tm,litUp,amb,L,CS,SUB,F,NX,NY,NZ,GX,GY,GZ,OX,OZ,VOX,I,inG,raw,solid,ci,inC,
+return {get ro(){return ro;},set ro(v){ro=v;},get onCell(){return onCell;},set onCell(f){onCell=f;},netSet,chipLevel,
+ V3,clamp,lerp,rnd,hb,TOUCH,HS,R,S,cam,VS_,vmCam,vmat,PAL,MI,ALB,EMI,tm,litUp,amb,L,CS,SUB,F,NX,NY,NZ,GX,GY,GZ,OX,OZ,VOX,I,inG,raw,solid,ci,inC,
  CMATS,CMI,CMAT,CHP,CVOX,NC,exposed,CMAX,CFL,CDIR,CSID,CSUP,FL,SMAX,cellSolid,toCell,cellCenter,setCell,stamp,restamp,hurtCell,breakCell,repairCell,recomputeSupport,canSupport,collapse,
  debris,debrisCell,updDebris,glow,glowT,glowTex:glowT,flush,dirty,bakeAll,clearAll,placeCore,CORE,LAMPS,ROADS,roadOff,onRoad,rayGrid,FACEN,listeners,landHooks,
  get navDirty(){return navDirty;},set navDirty(v){navDirty=v;},get supDirty(){return supDirty;},set supDirty(v){supDirty=v;},rebuildNav,navStep,NAV,NBL,NN,NOFF,navIdx,worldToNav,colTop,matCol,

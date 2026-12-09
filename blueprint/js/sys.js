@@ -124,11 +124,11 @@ function updUlt(dt){if(!ULT)return;const U=ULT,u=U.u;U.t+=dt;const t=U.t,once=k=
   function end(){ULT=null;vig.style.opacity=0;}}
 /* ---------- 입력 ---------- */
 const cv=$('c');let started=false;
-function lock(){if(HS.includes('shot')||TOUCH||GM.freeLook)return;try{const r=cv.requestPointerLock&&cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{GM.freeLook=true;});}catch(e){GM.freeLook=true;}}
-document.addEventListener('pointerlockerror',()=>{GM.freeLook=true;});
+let lockFail=0;const lockErr=()=>{if(++lockFail>=3)GM.freeLook=true;else toast('화면을 한 번 더 클릭하면 마우스가 잡혀요');};/* 잠금 실패 1~2번은 다시 시도 (Esc 직후 1초는 크롬이 거부) */function lock(){if(HS.includes('shot')||TOUCH||GM.freeLook)return;if(!cv.requestPointerLock){GM.freeLook=true;return;}try{const r=cv.requestPointerLock({unadjustedMovement:true});if(r&&r.catch)r.catch(e=>{if(e&&e.name==='NotSupportedError'){try{const r2=cv.requestPointerLock();if(r2&&r2.catch)r2.catch(lockErr);}catch(e2){lockErr();}}else lockErr();});}catch(e){lockErr();}}document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===cv)lockFail=0;});
+
 const inGame=()=>started&&G.phase!=='menu'&&G.phase!=='over'&&!G.pause&&!Bench.isOpen()&&!document.querySelector('.pan.open');
 cv.addEventListener('click',()=>{if(inGame()&&document.pointerLockElement!==cv)lock();});
-document.addEventListener('mousemove',e=>{GM.mx=e.clientX;if(TOUCH||!inGame()||(document.pointerLockElement!==cv&&!GM.freeLook))return;const s=.0022*(pl.ads>.5?.6:1)*(opts().sens||1);pl.yaw-=e.movementX*s;pl.pitch=clamp(pl.pitch-e.movementY*s,-1.5,1.5);GM.mdx+=e.movementX;GM.mdy+=e.movementY;});
+document.addEventListener('mousemove',e=>{GM.mx=e.clientX;if(TOUCH||!inGame()||(document.pointerLockElement!==cv&&!GM.freeLook))return;if(Math.abs(e.movementX)>innerWidth*.3||Math.abs(e.movementY)>innerHeight*.3)return;const s=.0022*(pl.ads>.5?.6:1)*(opts().sens||1);pl.yaw-=e.movementX*s;pl.pitch=clamp(pl.pitch-e.movementY*s,-1.5,1.5);GM.mdx+=e.movementX;GM.mdy+=e.movementY;});
 addEventListener('mousedown',e=>{if(TOUCH||!inGame())return;if(e.button===0){if(BUILD.on){BUILD.tool==='remove'?GM.doRemove(BUILD.hit):GM.doPlace();}else GM.mL=true;}if(e.button===2)GM.mR=true;});
 addEventListener('mouseup',e=>{if(e.button===0)GM.mL=false;if(e.button===2)GM.mR=false;});addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('wheel',e=>{if(!inGame())return;if(BUILD.on){const n=GM.buildItems().length;BUILD.sel=(BUILD.sel+(e.deltaY>0?1:-1)+n)%n;BUILD.tool='place';refreshBuild();}else{let i=G.cur;for(let k=0;k<4;k++){i=(i+(e.deltaY>0?1:3))%4;if(G.weapons[i]){GM.equip(i);break;}}}});
@@ -223,11 +223,11 @@ function restore(){let s=null;try{s=JSON.parse(LS.getItem('bf_run'));}catch(e){}
   GM.setRunSeed(g.seed);pl.p.set(s.p[0],s.p[1],s.p[2]);GM.equip(G.weapons[g.cur]?g.cur:Math.max(0,G.weapons.findIndex(Boolean)));GM.beginBuild();return true;}
 /* ---------- 메인 루프 ---------- */
 let last=performance.now(),fc=0,ft=0,lowT=0,fpsNow=60,supT=0,navT=0;
-function update(dt){G.time+=dt;
-  if(G.phase==='build'){if(!Bench.isOpen())G.timer-=dt;else Bench.setTimer(`⏸ 빌드 타이머 정지 · ${Math.ceil(G.timer)}초`);if(G.timer<=0)GM.beginRaid();}
+function update(dt){G.time+=dt;const cli=window.COOP&&COOP.cli;
+  if(cli){}else if(G.phase==='build'){if(!Bench.isOpen())G.timer-=dt;else Bench.setTimer(`⏸ 빌드 타이머 정지 · ${Math.ceil(G.timer)}초`);if(G.timer<=0)GM.beginRaid();}
   else if(G.phase==='raid'){GM.updRaid(dt);}
   else if(G.phase==='settle'){G.timer-=dt;if(G.timer<=0){if(G.wave>=D.MAXW&&G.stats.bossKills>0){gameOver(true);return;}G.wave++;window.FORT&&FORT.onWave(G.wave);GM.beginBuild();banner(G.wave+'웨이브 준비 — 45초','#ffc040');}}
-  if(G.core.hp<=0&&G.phase!=='over'){gameOver(false);return;}
+  if(!cli&&G.core.hp<=0&&G.phase!=='over'){gameOver(false);return;}
   // 성 안 / 성 밖 (성벽 위는 성 안으로 침)
   {const ins=window.FORT&&FORT.inside?FORT.inside(pl.p.x,pl.p.z,.3):null,o=pl.p.y<1.5&&(ins===null?Math.hypot(pl.p.x,pl.p.z)>14:!ins);
     if(o!==pl.out){pl.out=o;document.body.classList.toggle('outside',o);if(G.phase==='raid'||G.phase==='build')toast(o?'성 밖 — 근접 적이 보면 돌격해요 (최대 3마리)':'성 안 — 성벽 뒤에선 피해 절반을 성벽이 받아요');}}
@@ -248,10 +248,10 @@ function update(dt){G.time+=dt;
   if(TOUCH&&G.opts.autofire&&!BUILD.on&&pl.down<=0&&G.phase==='raid'){const {o,d}=GM.aimRay(0);for(const e of EN){if(e.dead)continue;const c=e.p.clone().setY(e.y+1),t=c.clone().sub(o).dot(d);if(t>0&&t<40&&c.distanceTo(o.clone().addScaledVector(d,t))<.6){trig=true;break;}}}
   if(w&&w.id==='rotary'){pl.spin=trig?Math.min(1,pl.spin+dt/w.base.spin):Math.max(0,pl.spin-dt);if(GM.VM)for(const s of GM.VM.spins)s.spd=3.2+pl.spin*30;}
   pl.cd-=dt;if(trig&&pl.cd<=0&&(!w||w.id!=='rotary'||pl.spin>=1))GM.fire();
-  for(const e of EN)if(!e.dead)GM.thinkE(e,dt);for(let i=EN.length;i--;)if(EN[i].dead)EN.splice(i,1);
-  GM.updNests(dt);GM.updProj(dt);GM.updTurrets(dt);window.FORT&&FORT.tick(dt);GM.updZones(dt);GM.updPicks(dt);GM.updFx(dt);updUlt(dt);GM.updGhost();
+  for(const e of EN)if(!e.dead)(cli?COOP.ghost(e,dt):GM.thinkE(e,dt));for(let i=EN.length;i--;)if(EN[i].dead)EN.splice(i,1);
+  if(!cli)GM.updNests(dt);GM.updProj(dt);if(!cli)GM.updTurrets(dt);window.FORT&&FORT.tick(dt);GM.updZones(dt);GM.updPicks(dt);GM.updFx(dt);updUlt(dt);GM.updGhost();
   // 구조물 특수: 용암 옆 나무는 탐 · 재생 · 살아있는 성벽 · 증식 씨앗 (초당 한 번 훑기)
-  supT+=dt;if(supT>1){supT=0;cellTick();}
+  supT+=dt;if(supT>1&&!cli){supT=0;cellTick();}
   W.updDebris(dt);
   for(let i=FLASHQ.length;i--;)FLASHQ.splice(i,1);}
 const FLASHQ=[];
@@ -284,7 +284,7 @@ function frame(now){requestAnimationFrame(frame);window.ENV&&ENV.tick(Math.min(.
   if(ft>.5){fpsNow=Math.round(fc/ft);const ri=R.info.render;$('perf').textContent=`${fpsNow} FPS · ${(ri.triangles/1000).toFixed(0)}k · ${ri.calls}`;fc=0;ft=0;if(W.qMode==='auto'&&G.phase!=='menu'){if(fpsNow<40){if((lowT+=.5)>=2&&W.qLv<3){W.qLv=W.qLv+1;lowT=0;}}else lowT=0;}}
   tickUI(dt);if(G.phase==='menu'||G.phase==='over'){menuCam(dt);render(dt);return;}camFix=null;
   procLevels(dt);G.hsCool-=dt;let sdt=dt;if(G.hitstop>0){G.hitstop-=dt;sdt=0;}
-  if(!G.pause&&sdt>0)update(sdt*G.ts);
+  {const co=window.COOP&&COOP.on;if((!G.pause||co)&&sdt>0)update(sdt*(co?1:G.ts));if(co)COOP.tick(dt);}
   W.flush(TOUCH?5:8);navT-=dt;if(W.navDirty&&navT<=0){navT=.25;W.rebuildNav();}if(W.supDirty){W.supDirty=false;const f=W.recomputeSupport();if(f.length){W.collapse(f);GM.doShake(.15,.3);}}
   hud(dt);render(sdt*(G.pause?0:1));}
 function tickUI(dt){if(toastT>0&&(toastT-=dt)<=0)$('toast').style.opacity=0;if(hmT>0&&(hmT-=dt)<=0)$('hm').style.opacity=0;if(coreHitT>0)coreHitT-=dt;

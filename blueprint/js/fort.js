@@ -40,6 +40,8 @@ function paint(lv,br,cus){br=brOf(lv,br);const key=keyOf(lv,br,cus);let R=cache.
   // 벽이 여러 겹이면 문 줄 앞뒤의 벽 칸도 문으로 (안 그러면 열어도 안쪽 벽이 막음)
   for(let z=0;z<NZ;z++){if(z===zr)continue;const wz=cx2w(z);if(wz<A-1.3||wz>A+1.5)continue;
     for(let x=0;x<NX;x++){const wx=cx2w(x);if(Math.abs(wx)>=GW)continue;for(let y=0;(y+.5)*CS<top(wx);y++){const i=ci(x,y,z),arr=tp.get(i);if(arr&&arr.reduce((n,v)=>n+(v?1:0),0)>=8)doorSet.add(i);}}}
+  // 층 올리기 (꾸미기 cus.fl = 1~3층)
+  const FLN=Math.max(1,Math.min(3,(cus&&cus.fl)|0||1)),xs=new Set();if(FLN>1)stack(tp,doorSet,Lo,FLN,lv,br,side,xs);
   const best=arr=>{const cm={wood:0,stone:0,iron:0};let n=0;if(arr)for(let q=0;q<216;q++){const v=arr[q];if(v){n++;cm[CAT[(v-1)>>2]]++;}}return [n,cm.iron>cm.stone&&cm.iron>cm.wood?'iron':cm.wood>cm.stone?'wood':'stone'];};
   const solid=[],deco=[],door=[],core=[],T=new Map();
   for(const [i,arr] of tp){const x=i%NX,z=Math.floor(i/NX)%NZ,y=Math.floor(i/(NX*NZ));if(isCore(x,y,z)||doorSet.has(i))continue;
@@ -47,12 +49,34 @@ function paint(lv,br,cus){br=brOf(lv,br);const key=keyOf(lv,br,cus);let R=cache.
     // 성문 통로(문 앞뒤)의 장식은 지움: 플레이어가 드나들 수 있게 (4단계 차단봉 등)
     if(Math.abs(wx)<GW-.1&&wz>A-2&&wz<A+3&&y*CS<2.2&&!(d>=-.8&&d<=1&&n>=(y<2?8:30)))continue;
     const tw=Lo.V.some(([vx,vz])=>Math.hypot(wx-vx,wz-vz)<=1.7);
-    if((d>=-.8&&d<=1||tw)&&n>=(y<2?8:30)){solid.push([i,m,s]);T.set(i,{v:arr,solid:true});}else{deco.push(i);T.set(i,{v:arr,solid:false});}}
+    if(xs.has(i)||(d>=-.8&&d<=1||tw)&&n>=(y<2?8:30)){solid.push([i,m,s]);T.set(i,{v:arr,solid:true});}else{deco.push(i);T.set(i,{v:arr,solid:false});}}
   for(const i of doorSet){const arr=tp.get(i)||new Uint8Array(216),[n,m]=best(arr);door.push([i,n?m:'wood']);T.set(i,{v:arr,solid:true});}
   for(let y=0;y<W.CORE.h;y++)for(let z=W.CORE.z0;z<W.CORE.z1;z++)for(let x=W.CORE.x0;x<W.CORE.x1;x++){const i=ci(x,y,z);core.push(i);T.set(i,{v:tp.get(i)||EMPTY,solid:true});}// 본부(코어) = 시안의 본부 모델
   const armor=Lo.V.map((v,s)=>s>0&&s<=Lo.armorN);
   R={key,lv,br,cus:cus||null,Lo,T,solid,door,deco,core,armor,zr,GW,stats:{paint:Math.round(t1-t0),conv:Math.round(performance.now()-t1),vox:M.size,solid:solid.length,deco:deco.length,door:door.length}};
   if(cache.size>12)cache.delete(cache.keys().next().value);cache.set(key,R);return R;}
+/* ---------- 층 (2층·3층): 벽 띠·탑의 아래 3m를 위로 복사하고 그 위(지붕·깃발)는 들어 올림. 안쪽에 발판(폭 1.6m)과 경사로.
+   경사로1 = 마지막 변(문 왼쪽) 1층→2층, 경사로2 = 1번 변 2층→3층. 2층 발판은 문 위와 경사로1 위를 비움 ---------- */
+const SH=6;// 한 층 = 3m = 6칸
+function stack(tp,doorSet,Lo,FLN,lv,br,side,xs){const {loc}=geom(Lo),up=SH*(FLN-1),n=Lo.n,s=Lo.s,GWd=br==='gun'&&lv===5?1.25:1.1;
+  const inBand=(x,z)=>{const wx=cx2w(x),wz=cx2w(z),[d]=side(wx,wz);return (d>=-.8&&d<=1)||Lo.V.some(([vx,vz])=>Math.hypot(wx-vx,wz-vz)<=1.7);};
+  const mat=lv<=2?W.MI.plank:br==='magic'?W.MI.stone:W.MI.iron,V=t=>mat*4+t+1;
+  const full=()=>{const a=new Uint8Array(216);for(let q=0;q<216;q++)a[q]=V(((q/36)|0)===5?2:1);return a;};
+  const lo=[],hi=[];
+  for(const [i,arr] of tp){const x=i%NX,z=Math.floor(i/NX)%NZ,y=Math.floor(i/(NX*NZ));if(inBand(x,z))(y<SH?lo:hi).push([x,y,z,arr]);}
+  for(const [x,y,z] of hi)tp.delete(ci(x,y,z));
+  for(const [x,y,z,arr] of hi)if(y+up<NY)tp.set(ci(x,y+up,z),arr);
+  for(let j=1;j<FLN;j++){for(const [x,y,z,arr] of lo)if(!doorSet.has(ci(x,y,z)))tp.set(ci(x,y+SH*j,z),arr.slice());
+    for(const i of doorSet){const x=i%NX,z=Math.floor(i/NX)%NZ,y=Math.floor(i/(NX*NZ));tp.set(ci(x,y+SH*j,z),full());}}// 문 위는 막힌 문루
+  const setV=(gx,gy,gz,v)=>{if(gx<0||gy<0||gz<0||gx>=W.GX||gy>=W.GY||gz>=W.GZ)return;const cx=(gx/SUB)|0,cy=(gy/SUB)|0,cz=(gz/SUB)|0,i=(cy*NZ+cz)*NX+cx;
+    let a=tp.get(i);if(!a){a=new Uint8Array(216);tp.set(i,a);}const q=((gy-cy*SUB)*SUB+(gz-cz*SUB))*SUB+(gx-cx*SUB);if(!a[q])a[q]=v;xs.add(i);};
+  const area=(k,x0,x1,fn)=>{for(let x=x0;x<x1;x+=F/2)for(let z=-1.9;z<-.3;z+=F/2){const [wx,wz]=loc(k,x,z),r=fn(x);if(!r)continue;const gx=Math.floor(wx/F)+OX,gz=Math.floor(wz/F)+OZ;for(let gy=r[0];gy<r[1];gy++)setV(gx,gy,gz,V(gy===r[1]-1?2:1));}};
+  const T=SH*SUB;// 한 층 높이(복셀)
+  for(let j=1;j<FLN;j++){const top=T*j;
+    for(let k=0;k<n;k++)area(k,0,s,x=>{if(j===1&&k===0&&Math.abs(x-s/2)<GWd+.3)return null;if(j===1&&k===n-1&&x>1.8)return null;if(j===2&&k===1&&x>1.5&&x<4.5)return null;return [top-3,top];});}
+  area(n-1,1.8,4.8,x=>{const h=Math.round((4.8-x)/F);return h>0?[0,h]:null;});// 경사로1: 바닥 → 2층
+  if(FLN>2)area(1,1.5,4.5,x=>[T,T+Math.round((4.5-x)/F)]);// 경사로2: 2층 → 3층
+}
 /* ---------- 방어시설 · 편의시설 (가상 포탑) ---------- */
 const NM={tower:'망루',sentry:'무인 포탑',battery:'포대',firetower:'화염 탑',circle:'소환진',wire:'철조망',trap:'대전차 장애물',fireground:'화염 지대',bench:'작업대',ammo:'보급소',repair:'정비소',store:'창고',radar:'레이더',well:'마나샘',tree:'생명의 나무',library:'서고',mg:'기관총좌',ward:'결계석',frost:'서리 결정',armor:'장갑 보강판'};
 const nm=(id,br)=>br==='magic'&&id==='tower'?'마탑':NM[id]||id;
@@ -78,7 +102,7 @@ function tick(dt){if(!window.GM||!DEFS)return;const G=GM.G,pl=GM.pl;
   // 편의시설 근처 안내
   let na=null;for(const a of AMS)if(Math.hypot(pl.p.x-a.x,pl.p.z-a.z)<1.9&&pl.p.y<1){na=a;break;}
   if(na&&na!==nearAm&&G.phase!=='menu')UI.toast(nm(na.id,G.base&&G.base.br)+' — '+(W.TOUCH?'오른쪽 빛나는 버튼':'E'));nearAm=na;
-  if(G.phase!=='raid')return;const rk=hasAm('radar')?1.2:1;// 추정: 레이더 = 방어시설 사거리 +20%
+  if(G.phase!=='raid'||(window.COOP&&COOP.cli))return;const rk=hasAm('radar')?1.2:1;// 추정: 레이더 = 방어시설 사거리 +20%
   for(const d of DEFS){d.cd-=dt;
     if(d.fx==='mg'||d.fx==='cannon'||d.fx==='fire'){if(d.cd>0)continue;const e=nearE(d.p,d.r*rk);if(!e){d.cd=.25;continue;}d.cd=d.rate;
       const b=e.p.clone().setY(e.y+.9),dir=b.clone().sub(d.p).normalize();
@@ -98,6 +122,7 @@ function use(){if(!window.GM||!nearAm)return false;const G=GM.G,pl=GM.pl,a=nearA
   if(a.cd>t&&['ammo','repair','well'].includes(a.id)){UI.toast(nm(a.id)+' — '+Math.ceil(a.cd-t)+'초 뒤');return true;}
   if(a.id==='bench'){UI.toggleBench();return true;}
   if(a.id==='ammo'){for(const w of G.weapons)if(w&&w.kind==='gun'){w.ammo=w.base.mag;if(w.cap)w.heat=0;}pl.reload=0;a.cd=t+15;UI.toast('보급소: 탄창 가득 · 열 식힘');GM.SND.mag();return true;}// 추정: 15초 재사용
+  if(a.id==='repair'&&window.COOP&&COOP.cli){UI.toast('같이 하기에선 방장만 정비소를 써요');return true;}
   if(a.id==='repair'){let n=0;fortCells(i=>{if(CHP[i]<CMAX[i]){healCell(i,CMAX[i]*.25);n++;}});a.cd=t+60;UI.toast(n?'정비소: 요새 칸 '+n+'개 수리 (+25%)':'정비소: 고칠 곳 없음');return true;}// 추정: 60초마다 +25%
   if(a.id==='well'){pl.mana=pl.manaMax;a.cd=t+20;UI.toast('마나샘: 마나 가득');return true;}
   const msg={store:'창고: 웨이브가 끝나면 재료 +10% (최대 30)',radar:'레이더: 다음 길 — '+((G.plan&&G.plan.dirs||[]).map(d=>['남','동','서'][d]).join('·')||'없음')+' · 방어시설 사거리 +20%',tree:'생명의 나무: 웨이브 사이 벽 체력 +10%',library:'서고: 웨이브가 끝나면 카드 리롤 +1'};
@@ -166,22 +191,27 @@ function portView(k,j,zl){const R=paint(GM.G.base.lv,GM.G.base.br,GM.G.base.cus)
   return {p:new V3(x,0,z),eye:new V3(x,1.55,z),dir:new V3(nx,0,nz),yaw:Math.atan2(-nx,-nz)};}
 function wallCell(){const R=paint(GM.G.base.lv,GM.G.base.br,GM.G.base.cus),{loc}=geom(R.Lo),[mx,mz]=loc(1,3,0),c0=[w2c(mx),w2c(mz)];let best=null,bd=1e9;
   for(let z=c0[1]-4;z<=c0[1]+4;z++)for(let x=c0[0]-4;x<=c0[0]+4;x++){if(!inC(x,1,z))continue;const i=ci(x,1,z);if(!CMAT[i]||!(CFL[i]&FL.fort)||(CFL[i]&FL.door))continue;const d=Math.hypot(x-c0[0],z-c0[1]);if(d<bd){bd=d;best=[x,1,z];}}return best;}
-function start(){const m=HS.match(/lv=([1-5])(?:,(gun|magic))?/);return m?[+m[1],m[2]||'gun',null]:[1,'gun',null];}
+function start(){const m=HS.match(/lv=([1-5])(?:,(gun|magic))?(?:,fl([23]))?/);return m?[+m[1],m[2]||'gun',m[3]?{fl:+m[3]}:null]:[1,'gun',null];}
 /* ---------- 기지 도면 패널 (H): 슬롯 교체 · 도색 · 포인트 색 · 깃발 문양. 변 수와 칸 수는 그대로 ---------- */
 const CAMO=[['base','기본'],['desert','사막'],['forest','숲'],['urban','도시'],['night','야간']],ACC=[['tier','단계 색'],['acc2','파랑'],['acc3','보라'],['acc4','주황'],['acc5','분홍'],['red','빨강']],EMB=[['none','없음'],['star','별'],['stripe','사선 띠'],['chevron','갈매기'],['circle','원']];
 let pan=null;
+// 층 올리는 값 (한 층씩 누적). 내리면 돌려받지 않음
+const FLC=[null,{wood:50,stone:30},{wood:100,stone:60,iron:30}],MATN={wood:'나무',stone:'돌',iron:'철'},costTxt=c=>Object.keys(c).map(m=>(MATN[m]||m)+' '+c[m]).join('·');
 function panel(){const G=GM.G;if(!G.base)return;if(pan&&pan.classList.contains('open')){UI.openPan(null);return;}if(G.phase!=='build'){UI.toast('기지 도면은 빌드 시간에만');return;}
   if(!pan){pan=document.createElement('div');pan.className='pan';pan.id='basePan';pan.innerHTML='<div class="box"><h1>기지 도면</h1><p id="bpInfo"></p><div id="bpBody" style="display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:13px"></div><button class="mb go" id="bpOk">적용 — 다시 짓기</button><button class="mb" id="bpX">닫기</button></div>';document.body.appendChild(pan);
     pan.querySelector('#bpX').onclick=()=>UI.openPan(null);pan.querySelector('#bpOk').onclick=applyPanel;}
   const b=G.base,Lo=paint(b.lv,b.br,b.cus).Lo,cus=b.cus||{},S=GB.SLOT[Lo.br],ok=id=>GB.UNL[id]<=b.lv,sel=(id,opts,v)=>`<select data-k="${id}" style="font:inherit;background:#2a1e32;color:inherit;border:2px solid #4e3a5a;min-height:32px">${opts.map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('')}</select>`;
-  let h=`<span>도색</span>${sel('camo',CAMO,cus.camo||'base')}<span>포인트 색</span>${sel('acc',ACC,cus.acc||'tier')}<span>깃발 문양</span>${sel('emb',EMB,cus.emb||'none')}`;
+  let h=`<span>층수</span>${sel('fl',FLC.map((c,f)=>[String(f+1),(f+1)+'층'+(c?' — '+costTxt(c):'')]),String(cus.fl||1))}<span>도색</span>${sel('camo',CAMO,cus.camo||'base')}<span>포인트 색</span>${sel('acc',ACC,cus.acc||'tier')}<span>깃발 문양</span>${sel('emb',EMB,cus.emb||'none')}`;
   Lo.corner.forEach((id,k)=>{h+=`<span>모서리 ${k+1}</span>${sel('c'+k,S.c.filter(ok).map(x=>[x,nm(x,Lo.br)]),id)}`;});
   for(let k=1;k<=Lo.out;k++)h+=`<span>벽 바깥 ${k}</span>${sel('o'+k,[['none','비움']].concat(S.o.filter(ok).map(x=>[x,nm(x,Lo.br)])),Lo.outs[k]||'none')}`;
   Lo.AM.forEach((m,j)=>{if(j>0)h+=`<span>안뜰 ${j+1}</span>${sel('a'+j,S.a.filter(ok).map(x=>[x,nm(x,Lo.br)]),m.id)}`;});
   pan.querySelector('#bpInfo').textContent=`${Lo.br==='magic'?'마법':'화기'} 계열 ${b.lv}단계 · ${Lo.n}각 · 총안 ${Lo.ports}개 — 변 수와 칸 수는 바뀌지 않아요. 깨진 칸은 그대로예요.`;
   pan.querySelector('#bpBody').innerHTML=h;UI.openPan('basePan');}
-function applyPanel(){const G=GM.G,cus={c:{},o:{},a:{}};for(const s of pan.querySelectorAll('select')){const k=s.dataset.k,v=s.value;if(k==='camo'||k==='acc'||k==='emb')cus[k]=v;else cus[k[0]][+k.slice(1)]=v;}
-  build(G.base.lv,G.base.br,cus,{keep:true,carry:true});UI.save();UI.openPan(null);UI.toast('기지 도면 적용');}
+function applyPanel(){const G=GM.G,cus={c:{},o:{},a:{}};for(const s of pan.querySelectorAll('select')){const k=s.dataset.k,v=s.value;if(k==='fl')cus.fl=+v;else if(k==='camo'||k==='acc'||k==='emb')cus[k]=v;else cus[k[0]][+k.slice(1)]=v;}
+  const f0=(G.base.cus&&G.base.cus.fl)||1,need={};for(let f=f0+1;f<=cus.fl;f++)for(const m in FLC[f-1])need[m]=(need[m]||0)+FLC[f-1][m];
+  const lack=Object.keys(need).filter(m=>(G.inv[m]||0)<need[m]);if(lack.length){UI.toast(cus.fl+'층까지 재료가 모자라요: '+costTxt(need));return;}
+  for(const m in need)G.inv[m]-=need[m];
+  build(G.base.lv,G.base.br,cus,{keep:true,carry:true});UI.save();UI.openPan(null);UI.toast(cus.fl>f0?'기지 '+cus.fl+'층으로 올림 — 안쪽 경사로로 올라가요':'기지 도면 적용');}
 addEventListener('keydown',e=>{if(e.code==='KeyH'&&window.GM&&GM.G.phase!=='menu'&&GM.G.phase!=='over'&&!GM.G.pause&&!(window.Bench&&Bench.isOpen()))panel();});
 addEventListener('load',()=>{const b=document.getElementById('bBase');if(b)b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();panel();});});
 return {build,restore,onWave,grow,choose,spawn,wallCell,portView,start,tick,use,paint,panel,lvOfWave,get defs(){return DEFS;},get ams(){return AMS;},get last(){return lastBuild;},inside(x,z,m){const b=GM.G.base;if(!b)return null;const R=paint(b.lv,b.br,b.cus);const g=R._g||(R._g=geom(R.Lo));return g.side(x,z)[0]<-(m||0);},get near(){return nearAm?nm(nearAm.id,GM.G.base&&GM.G.base.br):null;},cacheSize:()=>cache.size};})();

@@ -9,8 +9,8 @@ const C={on:false,cli:false,started:false,rem:[]};
 const REM=new Map();// id → {id,p,tp,yaw,tyw,down,out,nm,mdl,last}
 const REP=new Map();// 손님: nid → 적 사본
 const known=new Map();let NID=0;// 방장: nid → 적
-const dirty=new Map();let HITS=[],snapT=0,sendT=0,lastBase='',me='';
-const r2=v=>Math.round(v*100)/100;
+const dirty=new Map();let HITS=[],PQ=[],snapT=0,sendT=0,lastBase='',lastTN='',me='';const CT=[];// PQ: 보낼 적 탄 · CT: 손님 쪽 포탑·둥지 모습
+const r2=v=>Math.round(v*100)/100,ST=['burn','burnD','chill','frozen','wet','slowT','slowK','windT'];
 const myName=()=>(LS.getItem('bf_name')||'').slice(0,8)||'용사';
 
 /* ---------- 원격 플레이어 모습: 영웅 모델 + 이름표 ---------- */
@@ -28,7 +28,7 @@ function remFrame(dt){const k=Math.min(1,dt*10);for(const r of REM.values()){if(
 
 /* ---------- 방장 ---------- */
 function cellRow(i,fall){const v=W.CVOX.get(i);return [i,W.CMAT[i],Math.round(W.CHP[i]),Math.round(W.CMAX[i]),W.CFL[i],W.CDIR[i],W.CSID[i],v&&v.solid?1:0,fall||0];}
-function worldMsg(){const c=[];for(let i=0;i<W.NC;i++)if(W.CMAT[i])c.push(cellRow(i).slice(0,8));lastBase=JSON.stringify(G.base||null);dirty.clear();return {t:'w',base:G.base||null,cells:c,door:GM.DOOR.open?1:0};}
+function worldMsg(){const c=[];for(let i=0;i<W.NC;i++)if(W.CMAT[i])c.push(cellRow(i).slice(0,8));lastBase=JSON.stringify(G.base||null);lastTN='';dirty.clear();return {t:'w',base:G.base||null,cells:c,door:GM.DOOR.open?1:0};}
 function tgt(e){let best=pl.down<=0?pl:null,bd=best?Math.hypot(pl.p.x-e.p.x,pl.p.z-e.p.z):1e9;
   for(const r of C.rem){if(r.down)continue;const d=Math.hypot(r.p.x-e.p.x,r.p.z-e.p.z);if(d<bd){bd=d;best=r;}}return best||pl;}
 function hurt(r,d,src){NET.send(r.id,{t:'hurt',d:Math.round(d*10)/10,s:src?[r2(src.x),r2(src.z)]:null});}
@@ -39,9 +39,11 @@ function hostSnap(){
     e.push([x.nid,x.type,r2(x.p.x),r2(x.y),r2(x.p.z),r2(x.yaw),Math.round(x.hp),Math.round(x.max),(x.elite?1:0)|(x.st==='tunnel'?4:0)|(x.swing>0?8:0)|(x.guard?16:0)]);}
   for(const [n,x] of known)if(x.dead){const d=x.hd||new V3(0,0,1);k.push([n,r2(d.x),r2(d.z)]);known.delete(n);}else if(!GM.EN.includes(x))known.delete(n);
   const p=[[me,r2(pl.p.x),r2(pl.p.y),r2(pl.p.z),r2(pl.yaw),pl.down>0?1:0,myName(),pl.out?1:0]];for(const r of C.rem)p.push([r.id,r2(r.tp.x),r2(r.tp.y),r2(r.tp.z),r2(r.tyw),r.down,r.nm,r.out]);
-  NET.bcast({t:'s',e,k,p,g:[G.wave,G.phase,Math.round(G.timer*10)/10,Math.round(G.core.hp),G.core.max,G.won?1:0]});}
+  const tn=[[...GM.TUR.values()].map(t=>[t.type,t.x,t.y,t.z,t.t]),GM.NESTS.filter(n=>!n.done).map(n=>[n.k,r2(n.x),r2(n.z)])],sig=JSON.stringify(tn),j=PQ;PQ=[];
+  NET.bcast({t:'s',e,k,p,j,tn:sig!==lastTN?(lastTN=sig,tn):undefined,g:[G.wave,G.phase,Math.round(G.timer*10)/10,Math.round(G.core.hp),G.core.max,G.won?1:0]});}
 function onHost(from,o){
-  if(o.t==='st'){const r=remGet(from);remPose(r,o.a);for(const [n,a] of o.h||[]){const e=known.get(n);if(e&&!e.dead&&Number.isFinite(a)&&a>0&&a<1e6)GM.dmgEnemy(e,a,{ignFront:1});}}
+  if(o.t==='st'){const r=remGet(from);remPose(r,o.a);for(const [n,a,s] of o.h||[]){const e=known.get(n);if(!e||e.dead||!Number.isFinite(a)||a<0||a>=1e6)continue;if(a>0)GM.dmgEnemy(e,a,{ignFront:1});
+    if(Array.isArray(s))ST.forEach((k,q)=>{const v=+s[q];if(v>0&&v<60)e[k]=Math.max(e[k]||0,v);});}}
   else if(o.t==='door'){GM.useDoor(true);}
   else if(o.t==='go'){if(G.phase==='build')GM.beginRaid();}}
 
@@ -71,7 +73,13 @@ function onSnap(o){const g=o.g;G.wave=g[0];G.timer=g[2];G.core.hp=g[3];G.core.ma
   for(const [nid,e] of REP)if(!seen.has(nid)){if(!e.dead){e.dead=true;if(e.boss)UI.bossBar(e,false);VX.free(e.mdl);}REP.delete(nid);}
   for(const e of GM.EN)if(!e.rep&&!e.dead){e.dead=true;if(e.boss)UI.bossBar(e,false);VX.free(e.mdl);}// 내 쪽에서 생긴 적(둥지 경비 등)은 지움
   const ids=new Set();for(const a of o.p){if(a[0]===me)continue;ids.add(a[0]);remPose(remGet(a[0]),a.slice(1));}for(const id of [...REM.keys()])if(!ids.has(id))remDel(id);
+  for(const q of o.j||[])GM.spawnProj({kind:q[0],p:new V3(q[1],q[2],q[3]),v:new V3(q[4],q[5],q[6]),grav:q[7],life:q[8],elem:q[9]||undefined,owner:'net',vis:1,dmg:0,r:.1});
+  if(o.tn)showTN(o.tn);
   phaseTo(g[1],g[5]);}
+function showTN([tl,nl]){for(const c of CT){VX.free(c.mdl);if(c.beam){W.S.remove(c.beam);c.beam.geometry.dispose();}}CT.length=0;
+  for(const [ty,x,y,z,t] of tl){const mdl=VX.prop(ty,t);mdl.root.position.copy(W.cellCenter(x,y,z).add(new V3(W.CS*.5,W.CS*.5,W.CS*.5)));W.S.add(mdl.root);CT.push({mdl});}
+  for(const [k,x,z] of nl){const T=GM.NT[k],mdl=VX.prop('chest',T.t);mdl.root.position.set(x,0,z);mdl.root.rotation.y=Math.atan2(-x,-z);mdl.root.scale.setScalar(1.3+k*.3);W.S.add(mdl.root);
+    const beam=new THREE.Mesh(new THREE.CylinderGeometry(.16,.4,12,6,1,true),new THREE.MeshBasicMaterial({color:T.col,transparent:true,opacity:.3,blending:THREE.AdditiveBlending,depthWrite:false}));beam.position.set(x,6,z);W.S.add(beam);CT.push({mdl,beam});}}
 function onCli(from,o){
   if(o.t==='w')worldLoad(o);
   else if(!C.started)return;
@@ -80,11 +88,12 @@ function onCli(from,o){
   else if(o.t==='hurt'){const s=o.s?{x:o.s[0],z:o.s[1]}:null;W.ro=true;GM.hurtPlayer(o.d,s);}}
 
 /* ---------- 공통 ---------- */
-C.tick=dt=>{remFrame(dt);
-  if(C.cli){sendT+=dt;if(sendT>=.06&&C.started){sendT=0;NET.bcast({t:'st',a:[r2(pl.p.x),r2(pl.p.y),r2(pl.p.z),r2(pl.yaw),pl.down>0?1:0,myName(),pl.out?1:0],h:HITS});HITS=[];}}
+C.tick=dt=>{remFrame(dt);for(const c of CT)VX.tick&&VX.tick(c.mdl,G.time);
+  if(C.cli){sendT+=dt;if(sendT>=.06&&C.started){sendT=0;NET.bcast({t:'st',a:[r2(pl.p.x),r2(pl.p.y),r2(pl.p.z),r2(pl.yaw),pl.down>0?1:0,myName(),pl.out?1:0],h:HITS.map(([n,a,e])=>{const s=ST.map(k=>r2(e[k]||0));for(const k of ST)if(k!=='slowK')e[k]=0;return [n,a,s];})});HITS=[];}}
   else{for(const [id,r] of REM)if(performance.now()-r.last>5000)remDel(id);snapT+=dt;if(snapT>=.1&&C.started){snapT=0;hostSnap();}}};
-C.tgt=tgt;C.hurt=hurt;C.ghost=ghost;
-C.hit=(e,a)=>{if(e.nid)HITS.push([e.nid,Math.round(a*10)/10]);};
+C.tgt=tgt;C.ct=CT;C.hurt=hurt;C.ghost=ghost;
+C.hit=(e,a)=>{if(e.nid)HITS.push([e.nid,Math.round(a*10)/10,e]);};
+C.prj=o=>{PQ.push([o.kind,r2(o.p.x),r2(o.p.y),r2(o.p.z),r2(o.v.x),r2(o.v.y),r2(o.v.z),o.grav||0,r2(o.life),o.elem||0]);};
 NET.onMsg((from,o)=>{if(!o||!o.t)return;try{C.cli?onCli(from,o):onHost(from,o);}catch(e){console.log('ERR 같이하기 '+e.message);}});
 NET.onRole(role=>{C.cli=role==='client';me=NET.me;W.ro=C.cli;W.onCell=C.cli?null:(i,f)=>{dirty.set(i,f||dirty.get(i)||0);};
   if(!C.cli&&C.started){REP.clear();for(const e of GM.EN)if(e.rep&&!e.dead){e.dead=true;VX.free(e.mdl);}UI.banner('방장이 나갔어요 — 내가 방장이 되어 이번 웨이브를 다시 준비해요','#ffc040');if(G.phase!=='build'&&G.phase!=='over')GM.beginBuild();}// shortcut: 승계 땐 레이드를 버리고 같은 웨이브 빌드부터
@@ -105,7 +114,7 @@ function lobby(){if(!pan)return;const list=NET.peers();
   $('cpRoom').textContent=C.on?`방 ${NET.code} — ${C.cli?'손님':'방장'} · ${list.length}명`:'';
   $('cpLink').style.display=C.on?'':'none';
   $('cpList').innerHTML=C.on?list.map(id=>`<div>${id===me?'나':(REM.get(id)||{}).nm||'접속 중…'}${(!C.cli&&id===me)||(C.cli&&id===list[0])?' · 방장':''}</div>`).join(''):'';
-  $('cpStart').style.display=C.on&&!C.cli?'':'none';$('cpMake').style.display=$('cpJoin').style.display=C.on?'none':'';$('cpLeave').style.display=C.on?'':'none';
+  $('cpStart').style.display=C.on&&!C.cli?'':'none';$('cpMake').style.display=$('cpJoinRow').style.display=C.on?'none':'';$('cpLeave').style.display=C.on?'':'none';
   $('cpSt').textContent=!C.on?'친구와 같은 방에 들어가 요새를 함께 지켜요 (2~4명).':C.cli?'방장이 시작하길 기다려요':'친구에게 코드나 링크를 알려주고 시작을 눌러요';}
 function panel(){if(!pan){pan=document.createElement('div');pan.className='pan';pan.id='coopPan';
   pan.innerHTML=`<div class="box" style="max-height:calc(100vh - 12px);max-width:calc(100vw - 12px);box-sizing:border-box;overflow-y:auto"><h1>같이 하기</h1><p id="cpSt"></p>
@@ -114,7 +123,7 @@ function panel(){if(!pan){pan=document.createElement('div');pan.className='pan';
 <p class="k" id="cpRoom" style="font-size:18px"></p><div id="cpList" style="font-size:13px;margin:4px 0 8px"></div>
 <button class="mb" id="cpLink">링크 복사</button>
 <button class="mb go" id="cpMake">방 만들기</button>
-<div id="cpJoin" style="display:flex;gap:6px;justify-content:center;align-items:center"><input id="cpCode" maxlength="6" placeholder="코드" style="font:inherit;text-transform:uppercase;background:#2a1e32;color:inherit;border:2px solid #4e3a5a;min-height:36px;width:110px;text-align:center"><button class="mb" id="cpJoin">코드로 참가</button></div>
+<div id="cpJoinRow" style="display:flex;gap:6px;justify-content:center;align-items:center"><input id="cpCode" maxlength="6" placeholder="코드" style="font:inherit;text-transform:uppercase;background:#2a1e32;color:inherit;border:2px solid #4e3a5a;min-height:36px;width:110px;text-align:center"><button class="mb" id="cpJoin">코드로 참가</button></div>
 <button class="mb go" id="cpStart">시작</button><button class="mb" id="cpLeave">나가기</button><button class="mb" id="cpBack">뒤로</button></div>`;
   document.body.appendChild(pan);
   $('cpName').value=myName();$('cpName').onchange=()=>LS.setItem('bf_name',$('cpName').value.trim().slice(0,8));

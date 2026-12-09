@@ -259,7 +259,7 @@ body.touch.portrait:not(.inmenu) #rot{display:flex}
 <div id="bench"></div>
 <!-- 메뉴들 -->
 <div class="pan" id="menu"><div class="box"><h1>도면 요새</h1><p>도면을 채워 무기와 성벽을 만들고, 50웨이브 동안 용사 파티로부터 코어를 지키세요.</p><p class="k" id="mInk"></p>
- <button class="mb go" id="mNew">새 판 시작</button><button class="mb" id="mCont">이어하기</button><button class="mb" id="mShop">해금 상점 (잉크)</button><button class="mb" id="mCodex">도감</button><button class="mb" id="mVault">신화 도면 보관함</button><button class="mb" id="mOpt">설정</button>
+ <button class="mb go" id="mNew">새 판 시작</button><button class="mb" id="mCoop">같이 하기</button><button class="mb" id="mCont">이어하기</button><button class="mb" id="mShop">해금 상점 (잉크)</button><button class="mb" id="mCodex">도감</button><button class="mb" id="mVault">신화 도면 보관함</button><button class="mb" id="mOpt">설정</button>
  <p style="font-size:12px;margin-top:12px" class="only-pc">WASD 이동 · 마우스 조준 · 좌클릭 사격 · 우클릭 조준 · R 장전 · Q 궁극기 · 1~4 무기 · B 건설 · Tab 작업대 · H 기지 도면 · E 수리·문·시설 · C 앉기 · V 3인칭(자동 사격) · F 원소 · G 레이드 시작</p></div></div>
 <div class="pan" id="pause"><div class="box"><h1>일시정지</h1><button class="mb go" id="pResume">계속</button><button class="mb" id="pOpt">설정</button><button class="mb" id="pMenu">저장하고 메뉴로</button></div></div>
 <div class="pan" id="shop"><div class="box"><h1>해금 상점</h1><p class="k" id="shopInk"></p><div id="shopList"></div><button class="mb back">뒤로</button></div></div>
@@ -269,7 +269,7 @@ body.touch.portrait:not(.inmenu) #rot{display:flex}
 <div class="pan" id="over"><div class="box"><h1 id="oTitle"></h1><p id="oBody2"></p><button class="mb go" id="oMenu">메뉴로</button></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="js/data.js"></script><script src="js/parts.js"></script><script src="js/vox_base.js"></script><script src="js/vox.js"></script><script src="js/world.js"></script><script src="js/env.js"></script><script src="js/gv_base.js"></script><script src="js/base3d.js"></script><script src="js/fort.js"></script><script src="js/gun3d.js"></script>
-<script src="js/bench.js"></script><script src="js/gacha3d.js"></script><script src="js/game.js"></script><script src="js/feel.js"></script><script src="js/face.js"></script><script src="js/sys.js"></script><script src="js/juice.js"></script>
+<script src="js/bench.js"></script><script src="js/gacha3d.js"></script><script src="js/game.js"></script><script src="js/feel.js"></script><script src="js/face.js"></script><script src="js/sys.js"></script><script src="js/juice.js"></script><script src="js/net.js"></script><script src="js/coop.js"></script>
 <script>/* 점검용 스크립트는 #test · #shot · #walk 주소일 때만 불러옴 */if(/test|shot|walk/.test(location.hash))for(const f of ['test','probe'])document.write('<script src="js/'+f+'.js"><\/script>');</script>
 <script>UI.boot();</script>
 </body></html>
