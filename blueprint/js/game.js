@@ -109,7 +109,8 @@ const ECOL={fire:['#ffffff','#ffe070','#ff7a30','#c02a10','#3a2a24'],ice:['#ffff
 /* ---------- 적 ---------- */
 const EN=[],LADDERS=[],PICK=[];
 /* 성 밖 추격 · 엄폐 수치: 인지 10m 안·벽에 안 가려지면 돌격(1.2초 동안 6.4 — 플레이어 달리기 5.8보다 빠름) 뒤 4.3으로 추격(걷기 3.8보다 빠름), 동시에 최대 3마리 */
-const AG={see:10,lose:16,max:3,charge:6.4,chargeT:1.2,chase:4.3,cover:.5,wallX:2};
+const AG={see:10,lose:16,max:3,charge:6.4,chargeT:1.2,chase:4.3,cover:.5,wallX:2,windT:.45};
+const rushMat=new THREE.MeshBasicMaterial({color:0xff2a1a});
 function seeP(e){const o=new V3(e.p.x,e.y+1.4,e.p.z),t=new V3(pl.p.x,pl.p.y+1.2,pl.p.z),v=t.clone().sub(o),L=v.length();if(L<.5)return true;v.divideScalar(L);const h=W.rayGrid(o,v,L);return !(h&&h.t<L-.5);}
 function blockedAt(x,z){const [cx,,cz]=W.toCell(new V3(x,0,z));if(!W.inC(cx,0,cz))return false;for(const y of [0,1]){const i=W.ci(cx,y,cz);if(W.CMAT[i]&&!(W.CFL[i]&FL.trap))return true;}return false;}
 const navSpd=e=>e.def.spd*(e.frozen>0||e.rootT>0?0:e.chill>0?.7:1)*(e.slowT>0?1-(e.slowK||.35):1)*(e.trapT>0?.6:1);
@@ -192,9 +193,10 @@ function thinkE(e,dt){const def=e.def;let mv=false,want=null;e.cd-=dt;e.abil-=dt
   if(e.boss)bossAbil(e,dt);
   if(!def.range&&!def.siege&&e.y<.1){const pd=Math.hypot(pl.p.x-e.p.x,pl.p.z-e.p.z),out=pl.out&&pl.down<=0&&G.phase==='raid';
     if(e.aggro&&(!out||pd>AG.lose))e.aggro=false;
-    if(!e.aggro&&out&&pd<AG.see&&EN.reduce((n,o)=>n+(o.aggro&&!o.dead?1:0),0)<AG.max&&seeP(e)){e.aggro=true;e.chargeT=AG.chargeT;e.fl=.12;UI().num(e.p.clone().setY(e.y+enBox(e).h+.4),'!','fire');}
-    if(e.aggro){e.chargeT-=dt;const dx=pl.p.x-e.p.x,dz=pl.p.z-e.p.z,d=Math.hypot(dx,dz);e.yaw=Math.atan2(dx,dz);
-      if(d>1.05){const sp=(e.chargeT>0?AG.charge:AG.chase)*(navSpd(e)/def.spd),nx=e.p.x+dx/d*sp*dt,nz=e.p.z+dz/d*sp*dt;if(blockedAt(nx,nz))e.aggro=false;else{e.p.x=nx;e.p.z=nz;mv=true;}}
+    if(!e.aggro&&out&&pd<AG.see&&EN.reduce((n,o)=>n+(o.aggro&&!o.dead?1:0),0)<AG.max&&seeP(e)){e.aggro=true;e.windT=AG.windT;e.chargeT=AG.chargeT;UI().num(e.p.clone().setY(e.y+enBox(e).h+.4),'!','rush');tn(150,.28,.16,'sawtooth');tn(95,.4,.12,'square');}
+    if(e.aggro){const dx=pl.p.x-e.p.x,dz=pl.p.z-e.p.z,d=Math.hypot(dx,dz);e.yaw=Math.atan2(dx,dz);
+      if(e.windT>0)e.windT-=dt;else{e.chargeT-=dt;if(e.chargeT>0){e.ph+=dt*9;if(Math.random()<dt*40){W.debris(new V3(e.p.x+rnd(-.2,.2),.06,e.p.z+rnd(-.2,.2)),new V3(rnd(-.9,.9)-dx/d*1.5,rnd(.6,1.6),rnd(-.9,.9)-dz/d*1.5),.09,[.6,.5,.38],.5);if(Math.random()<.45)W.debris(new V3(e.p.x,e.y+rnd(.6,1.5),e.p.z),new V3(-dx/d*2,rnd(.1,.5),-dz/d*2),.05,[1,.25,.1],.3,-1,1);}}}
+      if(e.windT<=0&&d>1.05){const sp=(e.chargeT>0?AG.charge:AG.chase)*(navSpd(e)/def.spd),nx=e.p.x+dx/d*sp*dt,nz=e.p.z+dz/d*sp*dt;if(blockedAt(nx,nz))e.aggro=false;else{e.p.x=nx;e.p.z=nz;mv=true;}}
       if(e.aggro){if(meleeTarget(e)==='pl'&&e.cd<=0){e.cd=def.rate*(e.elite?.8:1);e.swing=.35;hurtPlayer(def.dmg*(e.elite?1.5:1),e.p);}
         for(const o of EN)if(o!==e&&!o.dead&&o.st!=='tunnel'&&Math.abs(o.y-e.y)<.5){const ox=e.p.x-o.p.x,oz=e.p.z-o.p.z,od=Math.hypot(ox,oz);if(od<.45&&od>0){e.p.x+=ox/od*(.45-od)*.5;e.p.z+=oz/od*(.45-od)*.5;}}
         animE(e,mv,dt);return;}}}
@@ -218,7 +220,7 @@ function thinkE(e,dt){const def=e.def;let mv=false,want=null;e.cd-=dt;e.abil-=dt
   animE(e,mv,dt);}
 function animE(e,mv,dt){const r=e.mdl.root;e.ph+=dt*(mv?navSpd(e)*4.2:0);const s=Math.sin(e.ph);
   r.position.set(e.p.x,e.y+(mv&&!e.def.siege?Math.abs(s)*.06:0),e.p.z);r.rotation.set(e.swing>0?-Math.sin((e.swing/.35)*Math.PI)*.35:0,e.yaw,mv&&!e.def.siege?s*.06:0);if(e.swing>0)e.swing-=dt;
-  const fl=e.fl>0||e.frozen>0;if(fl!==e.flOn){e.flOn=fl;for(const m of e.mdl.meshes)m.material=fl?(e.frozen>0?iceMat:flashMat):(m.userData.om||(m.userData.om=m.material));}if(!fl)for(const m of e.mdl.meshes)if(m.userData.om)m.material=m.userData.om;
+  const rw=e.windT>0&&((e.windT*14)|0)%2===0,fl=e.fl>0||e.frozen>0||rw,fk=fl?(e.frozen>0?1:rw?2:3):0;if(fk!==e.flOn){e.flOn=fk;for(const m of e.mdl.meshes)m.material=fl?(e.frozen>0?iceMat:rw?rushMat:flashMat):(m.userData.om||(m.userData.om=m.material));}if(!fl)for(const m of e.mdl.meshes)if(m.userData.om)m.material=m.userData.om;
   // 팔다리: 걷기(다리·팔 엇갈림, 앞으로 숙임) · 공격 3단계(치켜듦 0.3초 → 내리침+내딛기 → 복귀) · 맞으면 젖힘
   const lb=e.mdl.limbs;if(lb){r.rotation.order='YXZ';const k=mv&&!e.def.siege?1:0;e.lw=(e.lw||0)+(k-(e.lw||0))*Math.min(1,dt*8);const a=s*.6*e.lw,hit=e.fl>0?1:0;
     const WU=.3,wind=e.engaged&&e.swing<=0&&e.cd<WU?1-Math.max(0,e.cd)/WU:0;let arm=null,lean=.1*e.lw,step=0,fr=-.25-.2*e.lw;
@@ -228,7 +230,10 @@ function animE(e,mv,dt){const r=e.mdl.root;e.ph+=dt*(mv?navSpd(e)*4.2:0);const s
     if(lb.legL)lb.legL.rotation.x=a;if(lb.legR)lb.legR.rotation.x=-a;if(lb.armL)lb.armL.rotation.set(-a*.8-hit*.3,0,.06);
     if(lb.armR)lb.armR.rotation.set(arm!=null?arm:a*.35-hit*.3,0,-.06);
     const kc=Math.cos(e.ph);if(lb.shinL)lb.shinL.rotation.x=(.08+Math.max(0,-kc)*1.1)*e.lw;if(lb.shinR)lb.shinR.rotation.x=(.08+Math.max(0,kc)*1.1)*e.lw;
-    if(lb.foreL)lb.foreL.rotation.x=-.25-.45*e.lw*Math.max(0,s)-hit*.3;if(lb.foreR)lb.foreR.rotation.x=fr;}
+    if(lb.foreL)lb.foreL.rotation.x=-.25-.45*e.lw*Math.max(0,s)-hit*.3;if(lb.foreR)lb.foreR.rotation.x=fr;
+    if(e.aggro){if(e.windT>0){const q=1-e.windT/AG.windT;r.rotation.x=-.4*q;r.position.y-=.12*q;if(lb.armL)lb.armL.rotation.set(-2.8*q,0,.45*q);if(lb.armR)lb.armR.rotation.set(-2.8*q,0,-.45*q);if(lb.legL)lb.legL.rotation.x=.5*q;if(lb.legR)lb.legR.rotation.x=-.3*q;}
+      else if(e.chargeT>0){r.rotation.x=.62;if(lb.armL)lb.armL.rotation.set(1.5,0,.35);if(lb.armR)lb.armR.rotation.set(1.5,0,-.35);if(lb.foreL)lb.foreL.rotation.x=-.2;if(lb.foreR)lb.foreR.rotation.x=-.2;if(lb.legL)lb.legL.rotation.x=s*1.25;if(lb.legR)lb.legR.rotation.x=-s*1.25;r.position.y+=Math.abs(s)*.12;}
+      else{r.rotation.x=Math.max(r.rotation.x,.3);}}}
   {const bs=e.sc*(e.elite?1.12:1);let sy=1,sxz=1;if(e.spawnT>0){e.spawnT-=dt;const u=1-Math.max(0,e.spawnT)/.45,eo=1-(1-u)*(1-u);sy=eo;sxz=.6+.4*eo;if(Math.random()<.3)r.position.x+=rnd(-.06,.06);}
     if(e.hk>0){const q=e.hk,d=e.hd,fx=Math.sin(e.yaw),fz=Math.cos(e.yaw),fw=d.x*fx+d.z*fz,rt=d.x*fz-d.z*fx;
       if(e.def.noKB){r.position.x+=rnd(-1,1)*.035*q;r.position.z+=rnd(-1,1)*.035*q;}else{r.rotation.x+=fw*.45*q;r.rotation.z-=rt*.35*q;r.position.x+=d.x*.08*q;r.position.z+=d.z*.08*q;}
@@ -478,8 +483,14 @@ function planWave(w){const order=['swarm','swarm','order','range','siege','swarm
   const counts={};list.forEach(x=>counts[x.type]=(counts[x.type]||0)+1);return {w,theme,themeN:D.THEMES[theme].n,dirs,list,counts,elites};}
 let spawnQ=[],raidT=0;
 function beginBuild(){G.phase='build';G.timer=G.wave===1?90:45;G.plan=planWave(G.wave);UI().phase();UI().save();}
-function beginRaid(){if(G.phase!=='build')return;G.phase='raid';raidT=0;spawnQ=G.plan.list.slice();UI().phase();UI().banner(G.wave+'웨이브 — '+G.plan.themeN,'#ffc040');if(Bench.isOpen())Bench.close();BUILD.on=false;UI().refreshBuild();}
+function beginRaid(){if(G.phase!=='build')return;G.phase='raid';raidT=0;ambT=14+Math.random()*8;ambN=0;G.amb=null;spawnQ=G.plan.list.slice();UI().phase();UI().banner(G.wave+'웨이브 — '+G.plan.themeN,'#ffc040');if(Bench.isOpen())Bench.close();BUILD.on=false;UI().refreshBuild();}
+function ambush(){const pool=G.plan.list.map(x=>x.type).filter(t=>!D.EN[t].boss&&!D.EN[t].siege&&!D.EN[t].tunnel&&!D.EN[t].back),k=Math.min(5,2+Math.floor(G.wave/5)),a=Math.random()*Math.PI*2,R=35;
+  for(let i=0;i<k;i++){const t=pool.length?pool[(Math.random()*pool.length)|0]:'adv',e=spawnEnemy(t,0,false),aa=a+rnd(-.12,.12),rr=R+rnd(0,3);e.p.set(Math.sin(aa)*rr,0,Math.cos(aa)*rr);e.yaw=Math.atan2(-e.p.x,-e.p.z);e.amb=1;}
+  const deg=((Math.atan2(Math.sin(a),-Math.cos(a))*180/Math.PI)+360)%360,nm=['북','북동','동','남동','남','남서','서','북서'][Math.round(deg/45)%8];
+  G.amb={x:Math.sin(a)*R,z:Math.cos(a)*R,t:7,nm,k};UI().banner('기습! '+nm+'쪽에서 '+k+'마리','#ff7050');tn(330,.2,.14,'square');setTimeout(()=>tn(250,.3,.14,'square'),220);}
+let ambT=0,ambN=0;
 function updRaid(dt){raidT+=dt;while(spawnQ.length&&spawnQ[0].t<=raidT){const q=spawnQ.shift();spawnEnemy(q.type,q.dir,q.elite);}
+  ambT-=dt;if(ambT<=0&&ambN<Math.min(4,1+Math.floor(G.wave/4))&&(spawnQ.length||EN.filter(e=>!e.dead).length>2)){ambT=20+Math.random()*14;ambN++;ambush();}
   if(!spawnQ.length&&!EN.some(e=>!e.dead))endRaid();}
 function endRaid(){G.phase='settle';G.timer=1.6;UI().phase();// 바닥 재료가 코어로 빨려 들어감
   for(const p of PICK)p.fly=true;const inc={wood:6+G.wave,stone:4+Math.floor(G.wave/2),iron:2+Math.floor(G.wave/3)};for(const k in inc)G.inv[k]=(G.inv[k]||0)+inc[k];UI().toast(`정산: 나무 +${inc.wood} · 돌 +${inc.stone} · 철 +${inc.iron}`);
