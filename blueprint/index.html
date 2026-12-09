@@ -67,6 +67,7 @@ canvas#c{display:block;position:fixed;inset:0;width:100%;height:100%;image-rende
 #faceI{position:absolute;inset:11px;border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 40%,#3c2846,#120c18);box-shadow:0 0 0 2px #000,0 0 0 4px var(--gd2,#7a5a24),0 0 0 5px #000}
 #faceC{display:block;width:100%;height:100%;image-rendering:pixelated;transform:scale(1.08) translateY(4%)}
 #lvT{position:absolute;left:50%;bottom:-6px;background:linear-gradient(90deg,#f0d040 calc(var(--x,0)*100%),#b89040 0)!important;transform:translateX(-50%);padding:0 5px;font-size:10px;line-height:14px;color:#1a1006;background:#e8c070;border:1px solid #000;white-space:nowrap}
+body.outside #faceI{box-shadow:0 0 0 2px #000,0 0 0 4px #c0402a,0 0 0 5px #000}
 #bl.hit #faceI{animation:fhit .3s steps(3)}@keyframes fhit{0%{transform:translate(2px,-1px);filter:brightness(2)}50%{transform:translate(-2px,1px)}100%{transform:none}}
 body.lowhp #hpA{animation:fbeat .8s steps(2) infinite}@keyframes fbeat{50%{stroke:#ff8a6a}}
 #lowhp{inset:0;opacity:0;z-index:3;background:radial-gradient(ellipse at center,transparent 48%,rgba(140,0,0,.45) 78%,rgba(70,0,0,.92));transition:opacity .3s;animation:hbeat var(--bt,1s) ease-out infinite}
