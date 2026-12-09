@@ -42,13 +42,25 @@ const cellCenter=(x,y,z,o)=>(o||new V3()).set((x-NX/2+.5)*CS,(y+.5)*CS,(z-NZ/2+.
 /* ---------- 칸 → 복셀 무늬 (무작위 없음, 규칙만) ---------- */
 function exposed(x,y,z){const e=[];for(const [dx,dy,dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){const nx=x+dx,ny=y+dy,nz=z+dz;
   e.push(ny<0?false:!inC(nx,ny,nz)||!CMAT[ci(nx,ny,nz)]||(CFL[ci(nx,ny,nz)]&(FL.stair|FL.trap))!==0);}return e;}
+/* 금 단계 (refs_world 1, Minecraft destroy_stage · R6 모서리 장식 · Bedrock 곱하기 어둡게): S1 실금 2줄 · S2 모서리 칩 · S3 모서리 덩어리+금 3줄 · S4 헐거움
+   돌려주는 값: 0 그대로 · 1 빠짐 · 2 금(어둡게). 철은 금 대신 움푹 (복셀 하나 빠짐) */
+const METAL=new Set(['iron','steel','copper','titan','tung','du','alloy','bomb','tbase']),WOODY=new Set(['wood','oak','starw','wtree','seed','plank','bark']);
+function crackOn(f,u,v,n,len,x,y,z){for(let k=0;k<n;k++){const a=hb(x+k*3.1,y+f*1.7,z+k)*6.283,u0=1.5+hb(x,y+k,z+f)*3,v0=1.5+hb(z+f,x+k,y)*3,cu=Math.cos(a),cv=Math.sin(a),du=u-u0,dv=v-v0,s=du*cu+dv*cv;if(s<-.5||s>len)continue;if(Math.abs(dv*cu-du*cv)<.55)return true;}return false;}
+function pickCorner(e,x,y,z){const c0=(hb(x,y,z+9)*8)|0;for(let k=0;k<8;k++){const c=(c0+k)&7;if(e[c&1?0:1]||e[c&2?2:3]||e[c&4?4:5])return c;}return -1;}
+function chipV(chip,e,sx,sy,sz,gx,gy,gz,x,y,z,metal,cc){
+  if(cc>=0&&(cc&1?sx>=4:sx<=1)&&(cc&2?sy>=4:sy<=1)&&(cc&4?sz>=4:sz<=1))return 1;
+  const f0=e[0]&&sx===5,f1=e[1]&&sx===0,f2=e[2]&&sy===5,f3=e[3]&&sy===0,f4=e[4]&&sz===5,f5=e[5]&&sz===0;if(!(f0||f1||f2||f3||f4||f5))return 0;
+  if(chip>=2&&((sx===0||sx===5)+(sy===0||sy===5)+(sz===0||sz===5))>=2&&hb(gx,gy,gz)<[0,0,.08,.06,.14][chip])return 1;
+  const n=chip>=3?3:2,len=chip>=3?5:3,on=((f0||f1)&&crackOn(f0?0:1,sz,sy,n,len,x,y,z))||((f2||f3)&&crackOn(f2?2:3,sx,sz,n,len,x,y,z))||((f4||f5)&&crackOn(f4?4:5,sx,sy,n,len,x,y,z));
+  return on?(metal?(hb(gx,gy,gz)<.5?1:0):2):0;}
+const crackId=m=>WOODY.has(m)?MI.wood*4+1:MI.mortar*4+1;
 function stamp(x,y,z){const i=ci(x,y,z),tp=CVOX.get(i);if(tp&&(tp.solid?CMAT[i]&&(CFL[i]&FL.fort):!CMAT[i]))return stampTpl(x,y,z,i,tp);const m=CMATS[CMAT[i]],fl=CFL[i],d=CDIR[i],e=m?exposed(x,y,z):null,chip=CCHIP[i],x0=x*SUB,y0=y*SUB,z0=z*SUB;
-  const cx=(NX/2)*SUB,cz=(NZ/2)*SUB;
+  const cx=(NX/2)*SUB,cz=(NZ/2)*SUB,metal=METAL.has(m),cc=chip>=3&&e?pickCorner(e,x,y,z):-1;
   for(let sy=0;sy<SUB;sy++)for(let sz=0;sz<SUB;sz++)for(let sx=0;sx<SUB;sx++){const gx=x0+sx,gy=y0+sy,gz=z0+sz,vi=I(gx,gy,gz);if(!m){VOX[vi]=0;continue;}
     const onF=(e[0]&&sx===5)||(e[1]&&sx===0)||(e[2]&&sy===5)||(e[3]&&sy===0)||(e[4]&&sz===5)||(e[5]&&sz===0);
     if(fl&FL.stair){const a=d===0?sz:d===1?sx:d===2?5-sz:5-sx;if(sy>=3&&a<3){VOX[vi]=0;continue;}}
     if(fl&FL.trap){const tm=d===2?'leaf':d===3?'bomb':'iron',spike=d===1?(sx===sz||sx===5-sz):d===3?(sx>0&&sx<5&&sz>1&&sz<4):(sx%2===1&&sz%2===1),hh=d===3?2:d===1?1:3;if(sy>(spike?hh:0)){VOX[vi]=0;continue;}VOX[vi]=spike&&sy>0?MI[tm]*4+3+1:MI[tm]*4+(((sx+sz)&1)?1:0)+1;continue;}
-    if(chip&&onF&&hb(gx,gy,gz)<chip*.22){VOX[vi]=0;continue;}
+    let crk=0;if(chip){const q=chipV(chip,e,sx,sy,sz,gx,gy,gz,x,y,z,metal,cc);if(q===1){VOX[vi]=0;continue;}crk=q;}
     let mm=m,t=1;
     if(m==='stone'){const course=Math.floor(gy/3),along=gx+gz,off=(course&1)*4,bx=(along+off)%8,mor=gy%3===2||bx===7;if(mor){if(onF){VOX[vi]=0;continue;}mm='mortar';t=1;}else{const h=hb(Math.floor((along+off)/8),course,7);t=h>.86?2:h<.12?0:1;if(e[2]&&sy===5)t=Math.min(3,t+1);if(e[2]&&sy===5&&hb(gx>>1,gz>>1,11)<.28){mm='moss';t=hb(gx,gz,12)>.5?2:1;}else if(y===0&&onF&&sy===0&&hb(gx,gy,gz+3)<.45){mm='moss';t=1;}else if(y===0&&onF&&sy<=2)t=Math.max(0,t-1);}}
     else if(m==='wood'){const along=gx+gz,board=Math.floor(along/3);mm='plank';t=(along%3===0&&onF)?0:hb(board,Math.floor(gy/18),3)>.6?2:1;if(gy%12===0&&onF)t=0;if(e[2]&&sy===5)t=2;}
@@ -62,11 +74,11 @@ function stamp(x,y,z){const i=ci(x,y,z),tp=CVOX.get(i);if(tp&&(tp.solid?CMAT[i]&
     else if(m==='bomb'){t=(sy===2||sy===3)&&onF?3:onF&&(sx===0||sx===5)&&(sz===0||sz===5)?2:1;}
     else if(m==='tbase'){t=sy===5?2:(sx===0||sx===5||sz===0||sz===5)&&onF?0:1;}
     else if(m==='core'){if(y===0){mm='stone';t=sy===5?2:1;}else{const yy=gy-SUB,r=yy<14?yy*.42+1.2:Math.max(.5,(30-yy)*.4);if(Math.abs(gx+.5-cx)+Math.abs(gz+.5-cz)>r+.3||yy>30){VOX[vi]=0;continue;}t=yy>22?3:yy>12?2:1;}}
-    VOX[vi]=MI[mm]*4+t+1;}}
+    VOX[vi]=crk&&mm!=='mortar'?crackId(m):MI[mm]*4+t+1;}}
 /* 틀 칸: 틀 복셀을 그대로 쓰고, 금 간 칸이면 드러난 면 복셀을 같은 규칙으로 깎음 */
-function stampTpl(x,y,z,i,tp){const e=CMAT[i]?exposed(x,y,z):null,chip=CCHIP[i],x0=x*SUB,y0=y*SUB,z0=z*SUB,v=tp.v;let k=0;
+function stampTpl(x,y,z,i,tp){const e=CMAT[i]?exposed(x,y,z):null,chip=CCHIP[i],x0=x*SUB,y0=y*SUB,z0=z*SUB,v=tp.v,cc=chip>=3&&e?pickCorner(e,x,y,z):-1;let k=0;
   for(let sy=0;sy<SUB;sy++)for(let sz=0;sz<SUB;sz++)for(let sx=0;sx<SUB;sx++,k++){const gx=x0+sx,gy=y0+sy,gz=z0+sz;let q=v[k];
-    if(q&&chip&&e&&((e[0]&&sx===5)||(e[1]&&sx===0)||(e[2]&&sy===5)||(e[3]&&sy===0)||(e[4]&&sz===5)||(e[5]&&sz===0))&&hb(gx,gy,gz)<chip*.22)q=0;VOX[I(gx,gy,gz)]=q;}}
+    if(q&&chip&&e){const mn=MATS[(q-1)>>2],r=chipV(chip,e,sx,sy,sz,gx,gy,gz,x,y,z,METAL.has(mn),cc);if(r===1)q=0;else if(r===2)q=crackId(mn);}VOX[I(gx,gy,gz)]=q;}}
 /* ---------- 메셔 (look4): 빈 쪽 면만 + 꼭짓점 AO + 해 그림자 광선 + 등불 ---------- */
 const DIRS=[[1,0,0,[[1,0,1],[1,0,0],[1,1,0],[1,1,1]]],[-1,0,0,[[0,0,0],[0,0,1],[0,1,1],[0,1,0]]],[0,1,0,[[0,1,1],[1,1,1],[1,1,0],[0,1,0]]],
  [0,-1,0,[[0,0,0],[1,0,0],[1,0,1],[0,0,1]]],[0,0,1,[[0,0,1],[1,0,1],[1,1,1],[0,1,1]]],[0,0,-1,[[1,0,0],[0,0,0],[0,1,0],[1,1,0]]]];
@@ -99,8 +111,10 @@ const VS_=new THREE.Scene(),vmCam=new THREE.PerspectiveCamera(58,innerWidth/inne
 const vmat=new THREE.MeshBasicMaterial({vertexColors:true});
 const CH=24,NCX=GX/CH,NCY=GY/CH,NCZ=GZ/CH,CHM=new Array(NCX*NCY*NCZ),dirty=new Set();
 const wW=(x,y,z)=>[(x-OX)*F,y*F,(z-OZ)*F];
+// HIDE: 덩어리 메시에서만 빼는 칸 (충돌·길찾기는 그대로). 놓기 팝 · 문짝 · 금 단계 찌그러짐 동안 대역 메시가 대신 보임
+const HIDE=new Set(),rawV=(x,y,z)=>{const v=raw(x,y,z);return v&&HIDE.size&&y>=0&&HIDE.has(ci(Math.floor(x/SUB),Math.floor(y/SUB),Math.floor(z/SUB)))?0:v;};
 function buildChunk(k){const cx=k%NCX,cz=Math.floor(k/NCX)%NCZ,cy=Math.floor(k/(NCX*NCZ)),old=CHM[k];if(old){S.remove(old);old.geometry.dispose();CHM[k]=null;}
-  const pos=[],col=[];emitFaces(raw,cx*CH,cy*CH,cz*CH,cx*CH+CH,cy*CH+CH,cz*CH+CH,wW,true,pos,col);const g=mkGeo(pos,col);if(g){const m=new THREE.Mesh(g,vmat);m.matrixAutoUpdate=false;S.add(m);CHM[k]=m;}}
+  const pos=[],col=[];emitFaces(rawV,cx*CH,cy*CH,cz*CH,cx*CH+CH,cy*CH+CH,cz*CH+CH,wW,true,pos,col);const g=mkGeo(pos,col);if(g){const m=new THREE.Mesh(g,vmat);m.matrixAutoUpdate=false;S.add(m);CHM[k]=m;}}
 const chunkOfVox=(x,y,z)=>{const a=Math.floor(x/CH),b=Math.floor(y/CH),c=Math.floor(z/CH);return a>=0&&b>=0&&c>=0&&a<NCX&&b<NCY&&c<NCZ?(b*NCZ+c)*NCX+a:-1;};
 function markCell(x,y,z){// 칸 둘레 + 해 반대쪽(그림자 받는 쪽) 덩어리까지
   const x0=x*SUB-1,y0=y*SUB-1,z0=z*SUB-1,x1=x0+SUB+1,y1=y0+SUB+1,z1=z0+SUB+1;
@@ -112,16 +126,38 @@ let navDirty=true,supDirty=false;const listeners={broken:[],collapse:[]};
 function restamp(x,y,z){stamp(x,y,z);markCell(x,y,z);for(const [dx,dy,dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){const a=x+dx,b=y+dy,c=z+dz;if(inC(a,b,c)&&CMAT[ci(a,b,c)]){stamp(a,b,c);}}}
 let ro=false,onCell=null;const TPL=new Map();// 협동: ro = 손님(월드는 방장 것) · onCell = 방장이 바뀐 칸 모으기 · TPL = 지운 요새 틀 (문 닫힘 때 되돌림)
 function setCell(x,y,z,mat,hp,fl,dir,sid){if(ro||!inC(x,y,z))return;const i=ci(x,y,z);CMAT[i]=mat?CMI[mat]:0;CHP[i]=CMAX[i]=hp||0;CFL[i]=fl||0;CDIR[i]=dir||0;CSID[i]=sid||0;CCHIP[i]=0;CVOX.delete(i);restamp(x,y,z);navDirty=true;if(!mat)supDirty=true;if(onCell)onCell(i);}
-function chipLevel(i){const f=CHP[i]/CMAX[i];return f>.6?0:f>.3?1:2;}
-function hurtCell(x,y,z,dmg){if(ro||!inC(x,y,z))return 0;const i=ci(x,y,z);if(!CMAT[i]||CMATS[CMAT[i]]==='core')return 0;
-  CHP[i]-=dmg;if(CHP[i]<=0){breakCell(x,y,z,true);return 2;}const cl=chipLevel(i);if(cl!==CCHIP[i]){CCHIP[i]=cl;stamp(x,y,z);markCell(x,y,z);if(onCell)onCell(i);}navDirty=true;return 1;}
-function breakCell(x,y,z,fx){if(ro)return;const i=ci(x,y,z),m=CMATS[CMAT[i]];if(!m)return;const sid=CSID[i];
-  if(fx){const p=cellCenter(x,y,z);for(let k=0;k<4;k++)debrisCell(p,m,new V3(rnd(-2,2),rnd(1,3.5),rnd(-2,2)),F*rnd(1.2,2));}
-  CMAT[i]=0;CHP[i]=0;CFL[i]=0;CSID[i]=0;CVOX.delete(i);restamp(x,y,z);navDirty=true;supDirty=true;if(onCell)onCell(i);for(const f of listeners.broken)f(x,y,z,m,sid);}
-function repairCell(x,y,z){if(ro)return false;const i=ci(x,y,z);if(!CMAT[i]||CHP[i]>=CMAX[i])return false;CHP[i]=CMAX[i];if(CCHIP[i]){CCHIP[i]=0;stamp(x,y,z);markCell(x,y,z);}navDirty=true;if(onCell)onCell(i);return true;}
+// 금 단계: S0 100~76% · S1 75~51 · S2 50~26 · S3 25~11 · S4 10~1 (refs_world 1)
+function chipLevel(i){const f=CHP[i]/CMAX[i];return f>.75?0:f>.5?1:f>.25?2:f>.1?3:4;}
+const LOOSE=new Set(),isV=v=>v&&v.isVector3;
+/* 맞을 때마다: 맞은 방향으로 0.02m 밀렸다 스프링 복귀(8Hz, 감쇠비 0.35 → 120ms). 단계가 바뀌면 60ms 찌그러짐 + 떨어진 복셀 칩 */
+function hurtCell(x,y,z,dmg,dir){if(ro||!inC(x,y,z))return 0;const i=ci(x,y,z);if(!CMAT[i]||CMATS[CMAT[i]]==='core')return 0;dir=isV(dir)?dir:null;
+  CHP[i]-=dmg;if(CHP[i]<=0){breakCell(x,y,z,true,dir);return 2;}const cl=chipLevel(i);
+  if(cl!==CCHIP[i]){const up=cl>CCHIP[i];CCHIP[i]=cl;stamp(x,y,z);markCell(x,y,z);if(up)stageFx(x,y,z,i,cl,dir);if(onCell)onCell(i);}else proxy(i,'wob',{dir:dir||new V3(0,-1,0),a:.02});
+  navDirty=true;return 1;}
+function stageFx(x,y,z,i,cl,dir){const m=CMATS[CMAT[i]];proxy(i,'sq',{hide:true,dir:dir||new V3(0,-1,0)});if(cl>=4)LOOSE.add(i);
+  const c=[0,0,3,7,3][cl],d=[2,2,4,4,2][cl],p=cellCenter(x,y,z);if(dir)p.addScaledVector(dir,-CS*.45);scatter(p,m,dir?dir.clone().negate():null,{nC:0,nH:c,nD:d,sp:.6});}
+function breakCell(x,y,z,fx,dir){if(ro)return;const i=ci(x,y,z),m=CMATS[CMAT[i]];if(!m)return;const sid=CSID[i];
+  if(fx){const p=cellCenter(x,y,z);scatter(p,m,isV(dir)?dir:null,fx===2?{k:.5}:null);
+    for(const [dx,dy,dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){const a=x+dx,b=y+dy,cz=z+dz;if(inC(a,b,cz)&&CMAT[ci(a,b,cz)])proxy(ci(a,b,cz),'wob',{dir:new V3(dx,dy,dz),a:.01,dl:1/60});}// 이웃 칸 50% 흔들림, 한 프레임 뒤}
+  CMAT[i]=0;CHP[i]=0;CFL[i]=0;CSID[i]=0;CCHIP[i]=0;LOOSE.delete(i);CVOX.delete(i);restamp(x,y,z);navDirty=true;supDirty=true;if(onCell)onCell(i);for(const f of listeners.broken)f(x,y,z,m,sid);}
+/* 수리 (refs_world 18): 금 단계를 200ms마다 한 단계씩 되돌리며, 빠졌던 복셀이 면 바깥 0.4m에서 날아와 박힘(120ms, 아래부터). 다 되면 1.03배 맥박 */
+const RP=[];
+function repairCell(x,y,z,fx){if(ro)return false;const i=ci(x,y,z);if(!CMAT[i]||CHP[i]>=CMAX[i])return false;CHP[i]=CMAX[i];
+  if(CCHIP[i]){if(fx){if(!RP.some(r=>r.i===i))RP.push({i,x,y,z,t:.2});}else{CCHIP[i]=0;LOOSE.delete(i);stamp(x,y,z);markCell(x,y,z);}}else if(fx)proxy(i,'pulse',{});
+  navDirty=true;if(onCell)onCell(i);return true;}
+const VSNAP=new Uint8Array(216);
+function updRepair(dt){for(let k=RP.length;k--;){const r=RP[k];r.t+=dt;if(r.t<.2)continue;r.t=0;const {i,x,y,z}=r;if(r.mk){markCell(x,y,z);r.mk=0;}
+  if(!CMAT[i]){RP.splice(k,1);continue;}if(!CCHIP[i]){proxy(i,'pulse',{});RP.splice(k,1);continue;}
+  let q=0;for(let sy=0;sy<SUB;sy++)for(let sz=0;sz<SUB;sz++)for(let sx=0;sx<SUB;sx++)VSNAP[q++]=VOX[I(x*SUB+sx,y*SUB+sy,z*SUB+sz)];
+  CCHIP[i]--;if(CCHIP[i]<4)LOOSE.delete(i);stamp(x,y,z);r.mk=1;const e=exposed(x,y,z),add=[];q=0;
+  for(let sy=0;sy<SUB;sy++)for(let sz=0;sz<SUB;sz++)for(let sx=0;sx<SUB;sx++,q++){const v=VOX[I(x*SUB+sx,y*SUB+sy,z*SUB+sz)];if(v&&!VSNAP[q])add.push([sx,sy,sz,v]);}
+  const st=Math.min(.025,.08/Math.max(1,add.length)),c0=cellCenter(x,y,z);
+  add.forEach(([sx,sy,sz,v],n)=>{const nx=e[0]&&sx===5?1:e[1]&&sx===0?-1:0,nz=e[4]&&sz===5?1:e[5]&&sz===0?-1:0,ny=!nx&&!nz?1:0,p1=new V3(c0.x+(sx-2.5)*F,c0.y+(sy-2.5)*F,c0.z+(sz-2.5)*F);
+    debris(p1.clone().add(new V3(nx*.4,ny*.4,nz*.4)),null,F,voxCol(v),.26,0,null,{k:5,p1,dur:.12,dl:n*st,s0:.6});});}}
+const voxCol=v=>{const m=(v-1)>>2,t=(v-1)&3,a=ALB[m][t],em=EMI[MATS[m]];return em?a.map(x=>tm(x*em)):litUp(a);};
 /* 손님: 방장이 보낸 칸 하나 적용. fall 1 = 무너짐 연출, 2 = 조용히 (월드 통째 받을 때) · tp = 방장 쪽에 요새 틀이 있음 */
 function netSet(i,m,hp,max,fl,dir,sid,tp,fall){if(i<0||i>=NC)return;const x=i%NX,z=Math.floor(i/NX)%NZ,y=Math.floor(i/(NX*NZ));
-  if(!m){if(!CMAT[i]&&!CVOX.has(i))return;const mm=CMATS[CMAT[i]];if(mm&&fall===1){if(FALL.length<fallMax)FALL.push({p:cellCenter(x,y,z),m:mm,t:0,vy:0,c:matCol(mm)});}else if(mm&&!fall){const p=cellCenter(x,y,z);for(let k=0;k<4;k++)debrisCell(p,mm,new V3(rnd(-2,2),rnd(1,3.5),rnd(-2,2)),F*rnd(1.2,2));}
+  if(!m){if(!CMAT[i]&&!CVOX.has(i))return;const mm=CMATS[CMAT[i]];if(mm&&fall===1)fallGroup([i],false);else if(mm&&!fall)scatter(cellCenter(x,y,z),mm,null);
     const t=CVOX.get(i);if(t&&t.solid)TPL.set(i,t);CMAT[i]=0;CHP[i]=CMAX[i]=0;CFL[i]=0;CSID[i]=0;CCHIP[i]=0;if(t&&t.solid)CVOX.delete(i);restamp(x,y,z);navDirty=true;return;}
   const was=CMAT[i];CMAT[i]=m;CHP[i]=hp;CMAX[i]=max;CFL[i]=fl;CDIR[i]=dir;CSID[i]=sid;if(tp){if(!CVOX.has(i)&&TPL.has(i))CVOX.set(i,TPL.get(i));}else if(CVOX.has(i)&&CVOX.get(i).solid)CVOX.delete(i);
   const cl=max?chipLevel(i):0;if(!was||cl!==CCHIP[i]||fall===2){CCHIP[i]=cl;restamp(x,y,z);}navDirty=true;}
@@ -139,26 +175,126 @@ function canSupport(cells){const S2=new Map();for(const c of cells)S2.set(ci(c[0
   const sv=(x,y,z)=>{if(!inC(x,y,z))return 0;const j=ci(x,y,z),n=S2.get(j);return n?n.v:(CMAT[j]?CSUP[j]:0);};
   for(let it=0;it<8;it++)for(const n of S2.values()){const [x,y,z,m]=n.c,mx=supportOf(m);let v=y===0?mx:Math.min(mx,sv(x,y-1,z));v=Math.max(v,sv(x+1,y,z)-1,sv(x-1,y,z)-1,sv(x,y,z+1)-1,sv(x,y,z-1)-1,sv(x,y+1,z)-1);n.v=Math.max(n.v,Math.min(mx,v));}
   for(const n of S2.values())if(n.v<=0)return false;return true;}
-/* 무너지는 칸: 0.5초 흔들린 뒤 떨어져 부서짐 (기획서 12장) */
-const FALL=[],fallMax=600,fallMesh=new THREE.InstancedMesh(new THREE.BoxGeometry(CS*.98,CS*.98,CS*.98),new THREE.MeshBasicMaterial(),fallMax);fallMesh.count=0;fallMesh.frustumCulled=false;fallMesh.setColorAt(0,new THREE.Color(1,1,1));S.add(fallMesh);
-function collapse(list){if(ro)return;for(const i of list){const x=i%NX,z=Math.floor(i/NX)%NZ,y=Math.floor(i/(NX*NZ)),m=CMATS[CMAT[i]],sid=CSID[i];if(FALL.length<fallMax)FALL.push({p:cellCenter(x,y,z),m,t:0,vy:0,c:matCol(m)});
-    CMAT[i]=0;CHP[i]=0;CFL[i]=0;CSID[i]=0;CVOX.delete(i);restamp(x,y,z);if(onCell)onCell(i,1);for(const f of listeners.broken)f(x,y,z,m,sid,true);}navDirty=true;for(const f of listeners.collapse)f(list.length);}
+/* ---------- 칸 → 메시 (붕괴 덩어리 · 대역 메시 · 문짝). o = 메시 원점(월드) ---------- */
+function cellsGeo(cells,shadow,o,keep){const set=new Set(cells),get=(x,y,z)=>{if(!inG(x,y,z))return 0;const v=VOX[I(x,y,z)];return v&&set.has(ci(Math.floor(x/SUB),Math.floor(y/SUB),Math.floor(z/SUB)))&&(!keep||keep(x,y,z))?v:0;},list=[];
+  for(const c of cells){const x=c%NX,z=Math.floor(c/NX)%NZ,y=Math.floor(c/(NX*NZ));for(let sy=0;sy<SUB;sy++)for(let sz=0;sz<SUB;sz++)for(let sx=0;sx<SUB;sx++){const gx=x*SUB+sx,gy=y*SUB+sy,gz=z*SUB+sz;if(get(gx,gy,gz))list.push([gx,gy,gz]);}}
+  if(!list.length)return null;const pos=[],col=[];emitFaces(get,0,0,0,0,0,0,(x,y,z)=>[(x-OX)*F-o.x,y*F-o.y,(z-OZ)*F-o.z],shadow,pos,col,list);return mkGeo(pos,col);}
+const cIdx=i=>[i%NX,Math.floor(i/(NX*NZ)),Math.floor(i/NX)%NZ];// [x,y,z]
+let shakeFn=null;// wfx.js가 채움: (트라우마, 위치, 안쪽 반경, 바깥 반경)
+/* ---------- 붕괴 (refs_world 3: Valheim 받침 · 7DTD 하중 · RF:G 응력 · Teardown 예측 가능 · BF6 · 철거 먼지 모델)
+   경고 150+15ms/칸(최대 300ms): 덩어리 떨림 ±0.4° 20Hz · 아랫단 금 S3 · 틈 먼지 → 한 덩어리 그대로 자유낙하(g 9.81, 공중에서 안 부서짐)
+   → 닿는 순간 칸마다 2~10조각(붕괴 하나에 400개 상한, 속도 = 충돌속도×0.25 + 위 1.5) + 먼지 고리(폭만큼 400ms 퍼짐, 1.5~2.5초 머묾) */
+const CL=[],DUSTH={wood:'#9C8468',stone:'#A8A297',earth:'#7A6A55'};
+function fallGroup(cells,warn){const n=cells.length,set=new Set(cells),info=[],cnt={};let sx=0,sy=0,sz=0,x0=1e9,x1=-1e9,z0=1e9,z1=-1e9,y0=1e9,y1=-1e9;
+  for(const i of cells){const [x,y,z]=cIdx(i),m=CMATS[CMAT[i]]||'stone';info.push([x,y,z,m]);cnt[m]=(cnt[m]||0)+1;sx+=x;sy+=y;sz+=z;x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);y0=Math.min(y0,y);y1=Math.max(y1,y);}
+  const bot=info.filter(([x,y,z])=>y>0&&!set.has(ci(x,y-1,z))).map(([x,y,z])=>[x,y,z]);
+  if(warn)for(const [x,y,z] of bot){const j=ci(x,y,z);if(CCHIP[j]<3){CCHIP[j]=3;stamp(x,y,z);}}
+  const o=cellCenter(sx/n,sy/n,sz/n),g=n<=400?cellsGeo(cells,n<=60,o):null,m=g?new THREE.Mesh(g,vmat):null;if(m){m.position.copy(o);S.add(m);}
+  const mat=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+  CL.push({m,o,info,bot:bot.length?bot:info.map(([x,y,z])=>[x,y,z]),t:0,warn:warn?Math.min(.3,.15+.015*n):0,vy:0,dy:0,w:Math.max(x1-x0,z1-z0)+1,h:y1-y0+1,mat});}
+function collapse(list){if(ro)return;const set=new Set(list),seen=new Set();let shk=0,cx=0,cy=0,cz=0;
+  for(const s of list){if(seen.has(s))continue;const grp=[],Q=[s];seen.add(s);while(Q.length){const i=Q.pop();grp.push(i);const [x,y,z]=cIdx(i);
+      for(const [dx,dy,dz] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){if(!inC(x+dx,y+dy,z+dz))continue;const j=ci(x+dx,y+dy,z+dz);if(set.has(j)&&!seen.has(j)){seen.add(j);Q.push(j);}}}
+    fallGroup(grp,true);}
+  for(const i of list){const [x,y,z]=cIdx(i),m=CMATS[CMAT[i]],sid=CSID[i];cx+=x;cy+=y;cz+=z;
+    CMAT[i]=0;CHP[i]=0;CFL[i]=0;CSID[i]=0;CCHIP[i]=0;LOOSE.delete(i);CVOX.delete(i);restamp(x,y,z);if(onCell)onCell(i,1);for(const f of listeners.broken)f(x,y,z,m,sid,true);}
+  if(shakeFn&&list.length){const n=list.length;shakeFn(Math.min(.6,.03*n),cellCenter(cx/n,cy/n,cz/n),4,40,'col');}
+  navDirty=true;for(const f of listeners.collapse)f(list.length);}
+function updCL(dt){for(let k=CL.length;k--;){const f=CL[k],m=f.m;f.t+=dt;
+    if(f.t<f.warn){if(m)m.rotation.set(.007*Math.sin(f.t*125.7),0,.007*Math.cos(f.t*125.7+1));if(Math.random()<dt*5){const b=f.bot[(Math.random()*f.bot.length)|0],p=cellCenter(b[0],b[1],b[2]);p.y-=CS*.5;debris(p.add(new V3(rnd(-.2,.2),0,rnd(-.2,.2))),new V3(0,-.4,0),F*.5,hx(DUSTH[matCls(f.mat)===0?'wood':'stone']),.7,0,null,{k:1,dr:3,gr:1.4});}continue;}
+    if(m)m.rotation.set(0,0,0);f.vy-=9.81*dt;f.dy+=f.vy*dt;let land=false,snap=0,yl=1e9;
+    for(const [x,y,z] of f.bot){const yb=y*CS+f.dy;if(yb<=0){land=true;snap=Math.max(snap,-yb);continue;}const r=Math.floor((yb-.001)/CS);if(r>=0&&r<y&&cellSolid(x,r,z)&&yb<=(r+1)*CS){land=true;snap=Math.max(snap,(r+1)*CS-yb);}}
+    if(f.dy<-60)land=true;
+    if(!land){if(m)m.position.set(f.o.x,f.o.y+f.dy,f.o.z);continue;}
+    f.dy+=snap;for(const [x,y] of f.bot)yl=Math.min(yl,y*CS+f.dy);
+    const vi=Math.abs(f.vy),n=f.info.length,per=Math.max(2,Math.min(10,Math.floor(400/n)));
+    for(const [x,y,z,mm] of f.info){const p=cellCenter(x,y,z);p.y+=f.dy;scatter(p,mm,null,{nC:Math.ceil(per*.3),nH:Math.floor(per*.6),nD:0,vs:.25*vi,up:1.5});for(const fn of landHooks)fn(p);}
+    const c=new V3(f.o.x,Math.max(.12,yl+.12),f.o.z),R=Math.max(1,f.w*CS),N=Math.min(24,16+Math.floor(n/4)),dc=hx(DUSTH[matCls(f.mat)===0?'wood':matCls(f.mat)===3?'earth':'stone']);
+    for(let q=0;q<N;q++){const a=q/N*6.283+rnd(-.12,.12),s=rnd(.25,.5),dx=Math.cos(a),dz=Math.sin(a);debris(new V3(c.x+dx*.3,c.y+s*.3,c.z+dz*.3),null,s,dc,rnd(1.9,2.9),0,null,{k:5,p1:new V3(c.x+dx*R*rnd(.8,1.05),c.y+s*.3+rnd(0,f.h*CS*.25),c.z+dz*R*rnd(.8,1.05)),dur:.4,sink:.3,end:.4});}
+    if(shakeFn)shakeFn(.1,c,4,40,'colhit');if(m){S.remove(m);m.geometry.dispose();}CL.splice(k,1);}}
 const matCol=m=>{const a=ALB[MI[m==='wood'?'plank':m==='core'?'stone':m]||MI.stone][1];return litUp(a);};
-/* ---------- 파편: 인스턴스 큐브 하나로 수백 개 ---------- */
-const DMAX=TOUCH?700:1800,dGeo=new THREE.BoxGeometry(1,1,1),deb=new THREE.InstancedMesh(dGeo,new THREE.MeshBasicMaterial(),DMAX);deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage);deb.setColorAt(0,new THREE.Color(1,1,1));deb.count=0;deb.frustumCulled=false;S.add(deb);
-const DB=[],dm=new THREE.Matrix4(),dq=new THREE.Quaternion(),de=new THREE.Euler(),dsv=new V3(),dcol=new THREE.Color();let fxMul=1;
-function debris(p,v,s,c,life,grav,emis){if(fxMul<=0)return;if(fxMul<1&&Math.random()>fxMul)return;if(DB.length>=DMAX)DB.shift();DB.push({p:p.clone(),v,s,c,t:0,life:life||rnd(1.2,2.2),g:grav==null?14:grav,r:new V3(rnd(0,6),rnd(0,6),0),w:new V3(rnd(-9,9),rnd(-9,9),0),e:emis});}
+/* ---------- 파편 (refs_world 0.4·2: R6 Siege 인스턴스 재활용 · 서로 안 부딪힘 · Minecraft 64/100개 · Teardown 끌림·끈적임)
+   g 9.81 · 재질별 반발(나무 .35 돌 .25 철 .45 흙 .1)·마찰 · 멈추면 그대로 있다가 마지막 250ms에 작아져 사라짐(알파 없음, 무광) · 상한 1500 (터치 600)
+   k: 0 조각 · 1 먼지(끌림, 커졌다 작아짐) · 2 불꽃(속도 방향으로 늘어남, 색이 식음) · 3 가시(1×1×3) · 4 불혀(12fps 계단 색) · 5 날아가 박힘(p→p1) */
+const DMAX=TOUCH?600:1500,dGeo=new THREE.BoxGeometry(1,1,1),deb=new THREE.InstancedMesh(dGeo,new THREE.MeshBasicMaterial(),DMAX);deb.instanceMatrix.setUsage(THREE.DynamicDrawUsage);deb.setColorAt(0,new THREE.Color(1,1,1));deb.count=0;deb.frustumCulled=false;S.add(deb);
+const DB=[],dm=new THREE.Matrix4(),dq=new THREE.Quaternion(),de=new THREE.Euler(),dsv=new V3(),dcol=new THREE.Color(),zA=new V3(0,0,1),tv=new V3();let fxMul=1;
+const hx=h=>{const n=parseInt(h.slice(1),16);return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255];};
+const RAMP={spark:[[.3,hx('#FFC46B')],[.7,hx('#E8742A')],[1,hx('#7A3A1A')]],flame:[[.25,hx('#F6B44B')],[.6,hx('#E8742A')],[.9,hx('#B8441F')],[1,hx('#4A4642')]],ember:[[.5,hx('#E8742A')],[1,hx('#5A2A1A')]],smoke:[[.35,hx('#4A4642')],[.7,hx('#6E6963')],[1,hx('#9C968E')]]};
+function debris(p,v,s,c,life,grav,emis,o){if(fxMul<=0)return;if(fxMul<1&&Math.random()>fxMul)return;if(DB.length>=DMAX)DB.shift();o=o||{};const sp=o.spin!=null?o.spin:9;
+  const d={p:p.clone(),v,s,c,t:0,life:life||rnd(1.2,2.2),g:grav==null?9.81:grav,r:new V3(rnd(0,6),rnd(0,6),0),w:new V3(rnd(-sp,sp),rnd(-sp,sp),0),e:emis,k:o.k||0,b:o.b!=null?o.b:.3,f:o.f!=null?o.f:.5,ch:o.ch||null,dr:o.dr||0,gr:o.gr||1,ramp:o.ramp?RAMP[o.ramp]||o.ramp:null,ph:Math.random()*9,hit:0};
+  if(d.k===5){d.p0=d.p.clone();d.p1=o.p1;d.dur=o.dur||.12;d.dl=o.dl||0;d.s0=o.s0!=null?o.s0:1;d.sink=o.sink||0;d.end=o.end||0;d.ease=o.ease||0;}DB.push(d);return d;}
 function debrisCell(p,m,v,s){const a=ALB[MI[m==='wood'?'plank':m]||MI.stone][(Math.random()*3)|0];debris(p.clone().add(new V3(rnd(-.2,.2),rnd(-.2,.2),rnd(-.2,.2))),v,s,EMI[m]?a.map(x=>tm(x*EMI[m])):litUp(a));}
-function updDebris(dt){let n=0;for(let i=DB.length;i--;){const d=DB[i];d.t+=dt;if(d.v){d.v.y-=d.g*dt;d.p.addScaledVector(d.v,dt);d.r.x+=d.w.x*dt;d.r.y+=d.w.y*dt;
-      if(d.g>0){const gx=Math.floor(d.p.x/F)+OX,gy=Math.floor((d.p.y-d.s/2)/F),gz=Math.floor(d.p.z/F)+OZ;if(d.p.y-d.s/2<0||solid(gx,gy,gz)){if(d.v.y<0){d.p.y=Math.max(d.p.y,d.s/2);if(gy>=0&&solid(gx,gy,gz))d.p.y=(gy+1)*F+d.s/2;d.v.y*=-.3;d.v.x*=.5;d.v.z*=.5;d.w.multiplyScalar(.4);if(Math.abs(d.v.y)<.4)d.v=null;}else{d.v.x*=-.3;d.v.z*=-.3;}}}}
-    if(d.t>d.life){DB.splice(i,1);}}
-  for(const d of DB){const q=d.t/d.life,s=q>.75?d.s*(1-q)/.25:d.s;de.set(d.r.x,d.r.y,0);dq.setFromEuler(de);dsv.set(s,s,s);dm.compose(d.p,dq,dsv);deb.setMatrixAt(n,dm);dcol.setRGB(d.c[0],d.c[1],d.c[2]);deb.setColorAt(n,dcol);n++;}
+/* 재질 묶음: 0 나무 · 1 돌(마법 재료 포함) · 2 철 · 3 흙/모래 */
+const matCls=m=>WOODY.has(m)?0:METAL.has(m)||m==='mirror'?2:(m==='dirt'||m==='grass'||m==='earth')?3:1;
+const REST=[.35,.25,.45,.1],FRIC=[.6,.7,.4,.9],DUSTC=[hx('#9C8468'),hx('#A8A297'),hx('#A8A297'),hx('#7A6A55')],SPLINT=hx('#D9B27C'),TONES=new Map();
+function matTones(m){let T=TONES.get(m);if(T)return T;const k=MI[m==='wood'?'plank':m==='core'?'stone':m],a=ALB[k==null?MI.stone:k];T=[0,1,2,3].map(t=>EMI[m]?a[t].map(x=>tm(x*EMI[m])):litUp(a[t]));TONES.set(m,T);return T;}
+/* 칸 부서짐 흩어짐 (refs_world 2): 그 칸 복셀 자리에서 바로 — 덩어리 6(2복셀, 속도 ×0.6, 회전 2~6) + 칩 12~16(1복셀, 회전 4~12) + 먼지 6(0.5복셀, 끌림 3, 위로 0.3m/s)
+   속도 = 맞은 방향 × 1.5~3.5 + 위 1~2.5 + 35° 원뿔 · 색 = 재질 기본 50 / 밝음 30 / 어두움 20, 나무는 속살 #D9B27C 25% · 덩어리 첫 착지마다 먼지 1 */
+function scatter(p,m,dir,o){o=o||{};const T=matTones(m),cl=matCls(m),k=(o.k||1)*(TOUCH?.6:1),wd=cl===0,sp=o.sp||1;
+  const nC=Math.round((o.nC!=null?o.nC:6)*k),nH=Math.round((o.nH!=null?o.nH:14)*k),nD=Math.round((o.nD!=null?o.nD:6)*k);
+  for(let q=0;q<nC+nH;q++){const ch=q<nC,s=(ch?2:1)*F*rnd(.85,1.1),pp=new V3(p.x+rnd(-.2,.2),p.y+rnd(-.2,.2),p.z+rnd(-.2,.2));let v;
+    if(o.vs!=null){const a=Math.random()*6.283,h=o.vs*rnd(.6,1.25);v=new V3(Math.cos(a)*h,o.up*rnd(.7,1.3),Math.sin(a)*h);}
+    else{const s2=rnd(1.5,3.5)*sp;if(dir)v=new V3(dir.x*s2,dir.y*s2,dir.z*s2);else{const a=Math.random()*6.283;v=new V3(Math.cos(a)*s2,0,Math.sin(a)*s2);}v.y+=rnd(1,2.5)*sp;const L=v.length()*.36;v.x+=rnd(-L,L);v.y+=rnd(-L,L)*.5;v.z+=rnd(-L,L);}
+    if(ch)v.multiplyScalar(.6);const r=Math.random(),col=wd&&r<.25?SPLINT:r<.5?T[1+((Math.random()*2)|0)]:r<.8?T[3]:T[0];
+    debris(pp,v,s,col,rnd(2.1,3.6),9.81,null,{b:REST[cl],f:FRIC[cl],ch:ch?DUSTC[cl]:null,spin:ch?rnd(2,6):rnd(4,12),k:wd&&!ch&&r<.25?3:0});}
+  for(let q=0;q<nD;q++)debris(new V3(p.x+rnd(-.2,.2),p.y+rnd(-.2,.2),p.z+rnd(-.2,.2)),new V3(rnd(-.5,.5),.3,rnd(-.5,.5)),F*.5,DUSTC[cl],rnd(.6,.9),0,null,{k:1,dr:3,gr:1.6});}
+/* 벽 맞는 자리 재질별 (refs_world 5: Teardown 경도 · BF6 재질별 이미터 · 불꽃 시험 색 · R6): 나무 가시 · 돌 칩+먼지 · 철 불꽃(무광, 갈래 없음) · 흙 흙튐. 무거운 타격 ×3개 ×1.5속도 */
+function matImpact(p,d,face,m,heavy){const cl=matCls(m),T=matTones(m),hk=heavy?3:1,hs=heavy?1.5:1,n=face!=null&&FACEN[face]?FACEN[face]:null;const rf=d?d.clone():new V3(0,1,0);if(n){const k=2*(rf.x*n[0]+rf.y*n[1]+rf.z*n[2]);rf.x-=k*n[0];rf.y-=k*n[1];rf.z-=k*n[2];}else rf.negate();rf.normalize();
+  const cone=(a,s)=>{const v=rf.clone().add(new V3(rnd(-a,a),rnd(-a,a),rnd(-a,a))).normalize().multiplyScalar(s*hs);return v;};
+  if(cl===0){for(let q=0;q<Math.round(rnd(4,8)*hk);q++)debris(p,cone(.7,rnd(3,6)),F*.6,Math.random()<.6?SPLINT:T[2],rnd(.8,1.2),9.81,null,{k:3,b:.35,f:.6,spin:rnd(8,15)});for(let q=0;q<2*hk;q++)debris(p,new V3(rnd(-.4,.4),.3,rnd(-.4,.4)),F*.5,DUSTC[0],rnd(.5,.8),0,null,{k:1,dr:3,gr:1.6});}
+  else if(cl===2){for(let q=0;q<Math.round(rnd(6,12)*hk);q++)debris(p,cone(.9,rnd(6,12)),.02,RAMP.spark[0][1],rnd(.15,.3),9.81,null,{k:2,b:.4,ramp:'spark'});}
+  else if(cl===3){for(let q=0;q<Math.round(rnd(6,10)*hk);q++)debris(p,cone(.6,rnd(2,3)).add(new V3(0,1.2,0)),F*rnd(.6,1),Math.random()<.5?DUSTC[3]:hx('#C2B08A'),rnd(.6,1),9.81,null,{b:.1,f:.9});}
+  else{for(let q=0;q<Math.round(rnd(3,6)*hk);q++)debris(p,cone(.8,rnd(2,4)),F,Math.random()<.5?T[1]:T[3],rnd(.6,1),9.81,null,{b:.25,f:.7});for(let q=0;q<Math.round(rnd(6,10)*hk);q++)debris(p,cone(1,rnd(1,2.5)),.04,DUSTC[1],rnd(.5,.8),0,null,{k:1,dr:3,gr:2});}}
+/* 폭발 안쪽(반경의 절반) 파편은 증발 (R6 규칙) */
+function vaporize(p,r){const r2=r*r;for(let i=DB.length;i--;)if(DB[i].k!==5&&DB[i].p.distanceToSquared(p)<r2)DB.splice(i,1);}
+function updDebris(dt){pxBuilt=0;let n=0;
+  for(let i=DB.length;i--;){const d=DB[i];d.t+=dt;if(d.t>d.life){DB.splice(i,1);continue;}const k=d.k;
+    if(k===5){const u=d.t<d.dl?0:Math.min(1,(d.t-d.dl)/d.dur),e=d.ease?u*u*u:1-Math.pow(1-u,3);d.p.lerpVectors(d.p0,d.p1,e);if(u>=1&&d.sink)d.p1.y-=d.sink*dt;continue;}
+    if(!d.v)continue;
+    if(k===1||k===4){d.p.addScaledVector(d.v,dt);const q=Math.max(0,1-d.dr*dt);d.v.x*=q;d.v.z*=q;if(k===4)d.v.y*=Math.max(0,1-.8*dt);continue;}
+    d.v.y-=d.g*dt;if(d.dr){const q=Math.max(0,1-d.dr*dt);d.v.x*=q;d.v.z*=q;}d.p.addScaledVector(d.v,dt);d.r.x+=d.w.x*dt;d.r.y+=d.w.y*dt;
+    if(d.g>0){const gx=Math.floor(d.p.x/F)+OX,gy=Math.floor((d.p.y-d.s/2)/F),gz=Math.floor(d.p.z/F)+OZ;if(d.p.y-d.s/2<0||solid(gx,gy,gz)){if(d.v.y<0){d.p.y=Math.max(d.p.y,d.s/2);if(gy>=0&&solid(gx,gy,gz))d.p.y=(gy+1)*F+d.s/2;
+          if(!d.hit&&d.ch)debris(d.p,new V3(rnd(-.3,.3),.3,rnd(-.3,.3)),F*.5,d.ch,rnd(.6,.9),0,null,{k:1,dr:3,gr:1.6});d.hit++;
+          if(k===2&&d.hit>1){d.life=Math.min(d.life,d.t+.03);}d.v.y*=-d.b;d.v.x*=1-d.f;d.v.z*=1-d.f;d.w.multiplyScalar(.4);if(Math.abs(d.v.y)<.4)d.v=null;}else{d.v.x*=-d.b;d.v.z*=-d.b;}}}}
+  for(const d of DB){const k=d.k,u=d.t/d.life;let s=d.s,sz=1;
+    if(k===1)s*=u<.6?1+(d.gr-1)*u/.6:d.gr*(1-(u-.6)/.4);
+    else if(k===4){const q=Math.floor(d.t*12)/12/d.life;s*=(q<.3?1+q:1.3*Math.max(0,1-(q-.3)/.7))*(1+.15*Math.sin(Math.floor(d.t*10)*2.3+d.ph));}
+    else if(k===5){if(d.t<d.dl){s=0;}else{const e=Math.min(1,(d.t-d.dl)/d.dur);s*=d.s0+(1-d.s0)*e;if(d.end&&d.life-d.t<d.end){const w=1-(d.life-d.t)/d.end;s*=1-w*w;}}}
+    else{const rem=d.life-d.t;if(rem<.25){const w=1-rem/.25;s*=1-w*w;}}
+    if(k===2&&d.v){const L=d.v.length();dq.setFromUnitVectors(zA,tv.copy(d.v).divideScalar(L||1));sz=Math.max(1,L/60/d.s);}else{de.set(d.r.x,d.r.y,0);dq.setFromEuler(de);if(k===3)sz=3;}
+    dsv.set(s,s,s*sz);dm.compose(d.p,dq,dsv);deb.setMatrixAt(n,dm);
+    let c=d.c;if(d.ramp){const q=k===4?Math.floor(d.t*12)/12/d.life:u;for(const st of d.ramp){c=st[1];if(q<st[0])break;}}
+    dcol.setRGB(c[0],c[1],c[2]);deb.setColorAt(n,dcol);n++;}
   deb.count=n;deb.instanceMatrix.needsUpdate=true;if(deb.instanceColor)deb.instanceColor.needsUpdate=true;
-  let k=0;for(let i=FALL.length;i--;){const f=FALL[i];f.t+=dt;if(f.t>.5){f.vy-=14*dt;f.p.y+=f.vy*dt;const [cx,cy,cz]=toCell(f.p);if(f.p.y<CS*.5||(cy>=0&&inC(cx,cy-1,cz)&&cellSolid(cx,cy-1,cz)&&f.p.y-CS*.5<(cy)*CS)){
-        for(let q=0;q<4;q++)debrisCell(f.p,f.m,new V3(rnd(-2.5,2.5),rnd(1.5,4),rnd(-2.5,2.5)),F*rnd(1.3,2.2));for(const fn of landHooks)fn(f.p.clone());FALL.splice(i,1);continue;}}}
-  for(const f of FALL){const sh=f.t<.5?.03:0;dsv.set(1,1,1);dq.identity();const p=f.p.clone();p.x+=rnd(-sh,sh);p.z+=rnd(-sh,sh);dm.compose(p,dq,dsv);fallMesh.setMatrixAt(k,dm);dcol.setRGB(f.c[0],f.c[1],f.c[2]);fallMesh.setColorAt(k,dcol);k++;}
-  fallMesh.count=k;fallMesh.instanceMatrix.needsUpdate=true;if(fallMesh.instanceColor)fallMesh.instanceColor.needsUpdate=true;}
+  updCL(dt);updPX(dt);updRepair(dt);updLoose(dt);if(window.WFX)WFX.tick(dt);}
 const landHooks=[];
+/* ---------- 칸 대역 메시 (refs_world 1·17·18): wob 맞은 흔들림(겹쳐 그림) · sq 단계 찌그러짐 · pop 놓기 · unpop 철거 · pulse 수리 끝 ---------- */
+const PX=[],pxO=new THREE.MeshBasicMaterial({vertexColors:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4});let pxBuilt=0;
+const W_OM=2*Math.PI*8,W_ZE=.35,W_OD=W_OM*Math.sqrt(1-W_ZE*W_ZE),eob=u=>{const c=1.70158;return 1+(c+1)*Math.pow(u-1,3)+c*Math.pow(u-1,2);};
+function proxy(i,kind,o){o=o||{};if(kind==='wob'){for(const q of PX)if(q.i===i&&(q.kind==='wob'||q.kind==='sq'||q.kind==='pop')){if(q.kind==='wob'){q.t=-(o.dl||0);q.a=o.a;q.dir.copy(o.dir);}return q;}if(pxBuilt>=4)return null;}
+  if(PX.length>=48)return null;const cells=o.cells||[i],c=new V3();for(const j of cells){const [x,y,z]=cIdx(j);c.add(cellCenter(x,y,z));}c.divideScalar(cells.length);
+  const g=cellsGeo(cells,o.sh!==false,c);if(!g)return null;pxBuilt++;const m=new THREE.Mesh(g,kind==='wob'||kind==='pulse'?pxO:vmat);m.position.copy(c);S.add(m);
+  const p=Object.assign({i,kind,m,c,cells,t:-(o.dl||0),dur:{wob:.25,sq:.15,pop:.27,unpop:.18,pulse:.12}[kind]||.2,a:.02,dir:new V3(0,-1,0)},o);p.m=m;p.c=c;p.cells=cells;p.t=-(o.dl||0);p.dir=p.dir.clone();
+  if(p.hide)for(const j of cells){HIDE.add(j);const [x,y,z]=cIdx(j);markCell(x,y,z);}if(kind==='pop'&&p.t<0)m.visible=false;PX.push(p);return p;}
+function updPX(dt){for(let k=PX.length;k--;){const p=PX[k],m=p.m;
+    if(p.wait){let busy=false;for(const j of p.cells){const [x,y,z]=cIdx(j);if(dirty.has(chunkOfVox(x*SUB+3,y*SUB+3,z*SUB+3)))busy=true;}if(!busy||(p.wt+=dt)>.5){S.remove(m);m.geometry.dispose();PX.splice(k,1);}continue;}
+    p.t+=dt;const t=p.t;if(t<0)continue;m.visible=true;m.position.copy(p.c);m.scale.set(1,1,1);m.rotation.set(0,0,0);
+    if(p.kind==='wob'){const x=p.a*Math.exp(-W_ZE*W_OM*t)*Math.cos(W_OD*t);m.position.addScaledVector(p.dir,x);}
+    else if(p.kind==='sq'){const ax=Math.abs(p.dir.x)>Math.abs(p.dir.y)&&Math.abs(p.dir.x)>Math.abs(p.dir.z)?'x':Math.abs(p.dir.y)>Math.abs(p.dir.z)?'y':'z',s=t<.06?1-.03*t/.06:.97+.03*eob(Math.min(1,(t-.06)/.09));m.scale[ax]=s;}
+    else if(p.kind==='pop'){const h=CS*(p.rows||1);if(t<.09){const u=t/.09;m.position.y+=.15*(1-u*u);}else{if(!p.dusted){p.dusted=1;for(const j of p.cells){const [x,y,z]=cIdx(j);const b=cellCenter(x,y,z);b.y-=CS*.45;for(let q=0;q<(p.cells.length>8?1:6);q++){const a=Math.random()*6.283;debris(b.clone().add(new V3(Math.cos(a)*.22,0,Math.sin(a)*.22)),new V3(Math.cos(a),.15,Math.sin(a)),F*.5,DUSTC[matCls(CMATS[CMAT[j]])],rnd(.5,.8),0,null,{k:1,dr:3,gr:1.6});}}}
+        let sx=1,sy=1;if(t<.15){const u=(t-.09)/.06;sx=1+.06*u;sy=1-.1*u;}else{const u=eob(Math.min(1,(t-.15)/.12));sx=1.06-.06*u;sy=.9+.1*u;}m.scale.set(sx,sy,sx);m.position.y-=(1-sy)*h/2;}}
+    else if(p.kind==='unpop'){if(t<.06){const u=t/.06;m.scale.set(1+.06*u,1-.1*u,1+.06*u);}else{const u=Math.min(1,(t-.06)/.12),e=u*u*(2.70158*u-1.70158),s=Math.max(0,1-e);m.scale.set(1.06*s,.9*s,1.06*s);m.position.y+=.15*Math.min(1,u*1.4);}}
+    else if(p.kind==='pulse'){m.scale.setScalar(1+.03*Math.sin(Math.PI*Math.min(1,t/.12)));}
+    if(t>=p.dur){if(p.end)p.end();if(p.hide){for(const j of p.cells){HIDE.delete(j);const [x,y,z]=cIdx(j);markCell(x,y,z);}p.wait=true;p.wt=0;m.position.copy(p.c);m.scale.set(1,1,1);}else{S.remove(m);m.geometry.dispose();PX.splice(k,1);}}}}
+/* 놓기 팝 (refs_world 17: Valheim 유령 · Fortnite 짓기 · Townscaper): +0.15m에서 90ms 떨어짐 → 60ms 찌그러짐(1.06,0.9) → 120ms 되튐. 줄마다 40ms 늦게(아래부터) */
+function pop(cells){const rows=new Map();for(const [x,y,z] of cells){if(!inC(x,y,z)||!CMAT[ci(x,y,z)])continue;if(!rows.has(y))rows.set(y,[]);rows.get(y).push(ci(x,y,z));}
+  const ys=[...rows.keys()].sort((a,b)=>a-b),sh=cells.length<=12;ys.forEach((y,k)=>{const r=rows.get(y);proxy(r[0],'pop',{cells:r,hide:true,dl:k*.04,sh});});}
+/* 철거: 60ms 찌그러짐 → 위로 0.15m 뜨며 120ms에 작아짐 → 반만 흩어짐 (조각은 플레이어 쪽으로) */
+function removeCell(x,y,z,dir){const i=ci(x,y,z);if(!CMAT[i])return;const m=CMATS[CMAT[i]],p=cellCenter(x,y,z);proxy(i,'unpop',{sh:false,end:()=>scatter(p,m,dir,{k:.5,sp:.7})});breakCell(x,y,z,false);}
+/* S4 헐거운 칸: 0.6~1초마다 먼지 한 알 떨어짐 + 가까우면 가끔 미세 흔들림 */
+function updLoose(dt){if(!LOOSE.size)return;let n=0;for(const i of LOOSE){if(!CMAT[i]||CCHIP[i]<4){LOOSE.delete(i);continue;}if(++n>80)break;
+    if(Math.random()<dt/.8){const [x,y,z]=cIdx(i),p=cellCenter(x,y,z);p.y-=CS*.5;debris(p.add(new V3(rnd(-.2,.2),0,rnd(-.2,.2))),new V3(0,-.2,0),F*.5,DUSTC[matCls(CMATS[CMAT[i]])],1.2,9.81,null,{b:.1,f:.9});
+      if(Math.random()<.5&&p.distanceToSquared(cam.position)<225)proxy(i,'wob',{dir:new V3(rnd(-1,1),0,rnd(-1,1)).normalize(),a:.01});}}}
 /* ---------- 빛 번짐 스프라이트 ---------- */
 const glowT=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,.95)');g.addColorStop(.25,'rgba(255,255,255,.4)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c);})();
 const glow=(p,col,s,parent)=>{const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowT,color:new THREE.Color(col),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));sp.position.copy(p);sp.scale.setScalar(s);(parent||S).add(sp);return sp;};
@@ -215,6 +351,6 @@ function clearAll(){CMAT.fill(0);CHP.fill(0);CMAX.fill(0);CFL.fill(0);CDIR.fill(
 return {get ro(){return ro;},set ro(v){ro=v;},get onCell(){return onCell;},set onCell(f){onCell=f;},netSet,chipLevel,
  V3,clamp,lerp,rnd,hb,TOUCH,HS,R,S,cam,VS_,vmCam,vmat,PAL,MI,ALB,EMI,tm,litUp,amb,L,CS,SUB,F,NX,NY,NZ,GX,GY,GZ,OX,OZ,VOX,I,inG,raw,solid,ci,inC,
  CMATS,CMI,CMAT,CHP,CVOX,NC,exposed,CMAX,CFL,CDIR,CSID,CSUP,FL,SMAX,cellSolid,toCell,cellCenter,setCell,stamp,restamp,hurtCell,breakCell,repairCell,recomputeSupport,canSupport,collapse,
- debris,debrisCell,updDebris,glow,glowT,glowTex:glowT,flush,dirty,bakeAll,clearAll,placeCore,CORE,LAMPS,ROADS,roadOff,onRoad,rayGrid,FACEN,listeners,landHooks,
+ debris,debrisCell,updDebris,glow,glowT,glowTex:glowT,HIDE,CCHIP,voxMat:(x,y,z)=>{const v=raw(x,y,z);return v?MATS[(v-1)>>2]:'stone';},cellsGeo,proxy,pop,removeCell,scatter,matImpact,vaporize,matTones,matCls,hx,RAMP,DUSTC,LOOSE,CL,RP,markCell,set shakeFn(f){shakeFn=f;},flush,dirty,bakeAll,clearAll,placeCore,CORE,LAMPS,ROADS,roadOff,onRoad,rayGrid,FACEN,listeners,landHooks,
  get navDirty(){return navDirty;},set navDirty(v){navDirty=v;},get supDirty(){return supDirty;},set supDirty(v){supDirty=v;},rebuildNav,navStep,NAV,NBL,NN,NOFF,navIdx,worldToNav,colTop,matCol,
  QS,applyQ,sunRay,get qLv(){return qLv;},set qLv(v){qLv=v;applyQ();},get qMode(){return qMode;},set qMode(v){qMode=v;},set fxMul(v){fxMul=v;},get fxMul(){return fxMul;},emitFaces,mkGeo};})();

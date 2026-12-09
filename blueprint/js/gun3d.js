@@ -183,5 +183,5 @@ function buildGun(ids,g,heat){const hs=heat>=.7?2:heat>=.3?1:0,key=[ids.body,ids
 function buildPart(id,slot,g){const B=BODY.rifle,c=B.wlen/WRES[g],F=FIN[g],S=B.f(Painter(g,c),F,g),P=Painter(g,c);
  if(slot==='muzzle'&&BARREL[id])BARREL[id](P,S,F,g,null);else if(slot==='ammo'&&MAG[id])buildMag(P,S,F,g,id);else if(slot==='sight'&&SIGHT[id])SIGHT[id](P,S,F,g);
  if(!P.M.size)return null;return {geo:mesh(P.M,g,c).geo};}
-window.GUN3D={buildGun,buildPart,FIN,BODY,WRES};
+window.GUN3D={buildGun,buildPart,FIN,BODY,WRES,BARREL,MAG,SIGHT,buildMag,finish5};// BARREL~finish5: 손맛(feel.js)이 탄창·총열·슬라이드를 따로 움직이려고 부품별로 칠할 때 씀
 })();

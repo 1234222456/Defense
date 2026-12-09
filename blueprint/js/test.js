@@ -93,14 +93,14 @@ function selfTest(){const t0=performance.now();try{
     ok(!bad3.length,'gun3d models '+n3+'/20 ('+Math.round(performance.now()-t3)+'ms)'+(bad3.length?' bad '+bad3.join(','):''));}
   {const w=mkW(3,['staff','field','ice','sp_ice'],3);ok(w.spirit&&w.spirit.id==='sp_ice'&&w.set&&w.set.id==='frost','magic 4th = spirit, set still by 3 parts');
     pl.down=0;pl.hp=pl.max;step(2,1/30);ok(GM.SPR.o&&GM.SPR.o.root.parent&&GM.SPR.o.root.visible,'spirit shown while held'+(GM.SPR.o&&GM.SPR.o.root.visible?'':' (down '+pl.down+' build '+GM.BUILD.on+' key '+GM.SPR.key+' o '+!!GM.SPR.o+' hp '+pl.hp+' phase '+G.phase+')'));
-    G.core.hp=G.core.max;G.phase='raid';for(const sp of ['sp_fire','sp_ice','sp_bolt','sp_summon']){mkW(3,['staff','proj','fire',sp],3);const e=GM.spawnEnemy('adv',0,false);for(const x of GM.EN)if(!x.dead&&x!==e)GM.dmgEnemy(x,1e7,{});e.st='walk';e.p.set(0,0,-9.5);e.y=0;pl.p.set(0,0,-6);pl.yaw=0;pl.pitch=-.05;pl.down=0;
+    for(const s of GM.SUMMONS)s.hp=0;step(1);/* 앞 시험의 소환 코어가 확률로 남긴 나무가 적을 잡으면 웨이브가 끝나 정령 시험이 흔들림 */G.core.hp=G.core.max;G.phase='raid';for(const sp of ['sp_fire','sp_ice','sp_bolt','sp_summon']){mkW(3,['staff','proj','fire',sp],3);const e=GM.spawnEnemy('adv',0,false);for(const x of GM.EN)if(!x.dead&&x!==e)GM.dmgEnemy(x,1e7,{});e.st='walk';e.p.set(0,0,-9.5);e.y=0;pl.p.set(0,0,-6);pl.yaw=0;pl.pitch=-.05;pl.down=0;
       const h0=e.hp,s0=GM.SUMMONS.filter(s=>!s.dead).length,n0=GM.SPR.n;GM.SPR.cd=0;for(let i=0;i<40;i++){e.p.set(0,0,-9.5);step(1,1/30);}
       const okk=sp==='sp_summon'?GM.SUMMONS.filter(s=>!s.dead).length>s0||GM.SUMMONS.filter(s=>s.kind==='treant'&&!s.dead).length>=2:GM.SPR.n>n0&&(e.hp<h0||e.dead);
       ok(okk,'spirit '+sp+' effect (fires '+(GM.SPR.n-n0)+', dmg '+Math.round(h0-Math.max(0,e.hp))+')');if(!e.dead)GM.dmgEnemy(e,1e6,{});}
     G.loadout[3]=null;GM.rebuildWeapons();GM.equip(0);step(2,1/30);ok(!GM.SPR.o,'spirit gone when weapon without spirit held');}
   G.core.hp=G.core.max;
   // 궁극기 6종 (세트 무관 강제)
-  for(const u of D.ULTS){G.ultG=1;for(let k=0;k<6;k++){const x=GM.spawnEnemy('adv',0,false);x.p.set(rnd(-4,4),0,rnd(-12,-8));}const tu=performance.now();UI.useUlt(u.id);step(90,1/30);ok(!UI.ULT,'ult '+u.id+' finished '+Math.round(performance.now()-tu)+'ms');}
+  for(const u of D.ULTS){G.ultG=1;for(let k=0;k<6;k++){const x=GM.spawnEnemy('adv',0,false);x.p.set(rnd(-4,4),0,rnd(-12,-8));}const tu=performance.now();G.phase='raid';UI.useUlt(u.id);const st0=!!UI.ULT;let sn=0;while(UI.ULT&&sn<240){step(1,1/30);sn++;}ok(st0&&!UI.ULT,'ult '+u.id+' finished '+(sn/30).toFixed(1)+'s '+Math.round(performance.now()-tu)+'ms');}// 궁극기 단계가 길어짐(최대 5.7초) → 끝날 때까지 최대 8초
   const p=UI.pick3();ok(p.length===3,'pick3 → '+p.map(x=>x.c.n).join(','));p.forEach(x=>UI.applyCard(x));
   let broke=0;const wc=FORT.wallCell();for(let y=0;y<4;y++){const r=W.hurtCell(wc[0],y,wc[2],9999,'phys');if(r===2)broke++;}step(30);L('broke cells',broke);
   G.phase='build';const np=G.parts.length;UI.save();const had=!!localStorage.getItem('bf_run');ok(had,'saved');ok(UI.restore(),'restored');ok(G.phase==='build','phase after restore');ok(G.parts.length===np&&G.weapons.filter(Boolean).length>=2,'parts+loadout restored ('+G.parts.length+')');

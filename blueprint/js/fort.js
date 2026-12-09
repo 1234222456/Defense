@@ -104,18 +104,19 @@ function tick(dt){if(!window.GM||!DEFS)return;const G=GM.G,pl=GM.pl;
   if(na&&na!==nearAm&&G.phase!=='menu')UI.toast(nm(na.id,G.base&&G.base.br)+' — '+(W.TOUCH?'오른쪽 빛나는 버튼':'E'));nearAm=na;
   if(G.phase!=='raid'||(window.COOP&&COOP.cli))return;const rk=hasAm('radar')?1.2:1;// 추정: 레이더 = 방어시설 사거리 +20%
   for(const d of DEFS){d.cd-=dt;
-    if(d.fx==='mg'||d.fx==='cannon'||d.fx==='fire'){if(d.cd>0)continue;const e=nearE(d.p,d.r*rk);if(!e){d.cd=.25;continue;}d.cd=d.rate;
+    if(d.fx==='mg'||d.fx==='cannon'||d.fx==='fire'){if(d.cd>0)continue;const e=nearE(d.p,d.r*rk);if(!e){d.cd=.25;continue;}const iv=window.WFX&&d.fx==='mg'?(d.id==='mg'?.133:d.mul>=1.29?.135:.225):d.rate;d.cd=iv;/* 연사: 기관총 450rpm(M2HB) · 무인 포탑 225/135ms(TF2), 초당 피해 그대로 */
       const b=e.p.clone().setY(e.y+.9),dir=b.clone().sub(d.p).normalize();
-      if(d.fx==='mg'){GM.beam(d.p,b,'#c8b48a',.03,.05);GM.dmgEnemy(e,d.dmg*d.mul,{type:'phys',dir});}
-      else if(d.fx==='cannon'){const T=d.p.distanceTo(b)/22,v=b.clone().sub(d.p).multiplyScalar(1/T);v.y+=6*T*.5;GM.spawnProj({p:d.p.clone(),v,kind:'cball',owner:'tur',dmg:d.dmg*d.mul,grav:6,life:T+1,r:.2,expl:d.ex,turret:true,kb:1.4});GM.flashAt(d.p.clone(),'#c89a60',.6,.08);GM.SND.boom();}
-      else{GM.spawnProj({p:d.p.clone(),v:dir.multiplyScalar(26),kind:'bolt',elem:'fire',owner:'pl',dmg:d.dmg*d.mul,pierce:0,home:2,life:1.6,r:.14});for(const o of GM.EN)if(!o.dead&&o.p.distanceTo(e.p)<2){o.burn=Math.max(o.burn||0,3);o.burnD=Math.max(o.burnD||0,d.burn);}}
+      if(d.fx==='mg'){if(window.WFX)WFX.fortShot(d,b,'mg');else GM.beam(d.p,b,'#c8b48a',.03,.05);GM.dmgEnemy(e,d.dmg*d.mul*iv/d.rate,{type:'phys',dir});}
+      else if(d.fx==='cannon'){const T=d.p.distanceTo(b)/22,v=b.clone().sub(d.p).multiplyScalar(1/T);v.y+=6*T*.5;GM.spawnProj({p:d.p.clone(),v,kind:'cball',owner:'tur',dmg:d.dmg*d.mul,grav:6,life:T+1,r:.2,expl:d.ex,turret:true,kb:1.4});if(window.WFX)WFX.fortShot(d,b,'cannon');else GM.flashAt(d.p.clone(),'#c89a60',.6,.08);GM.SND.boom();}
+      else{if(window.WFX)WFX.fortShot(d,b,'fire');GM.spawnProj({p:d.p.clone(),v:dir.multiplyScalar(26),kind:'bolt',elem:'fire',owner:'pl',dmg:d.dmg*d.mul,pierce:0,home:2,life:1.6,r:.14});for(const o of GM.EN)if(!o.dead&&o.p.distanceTo(e.p)<2){o.burn=Math.max(o.burn||0,3);o.burnD=Math.max(o.burnD||0,d.burn);}}
       continue;}
-    if(d.fx==='summon'){if(d.g&&!d.g.dead){d.cd=d.rate;continue;}if(d.cd<=0){d.cd=d.rate;d.g=GM.addSummon('golem',d.p.clone().setY(0),d.hp*d.mul,d.dmg*d.mul,d.p.clone());}continue;}// 쓰러지면 20초 뒤 다시
+    if(d.fx==='summon'){if(d.g&&!d.g.dead){d.cd=d.rate;continue;}if(d.cd<=0){d.cd=d.rate;const sp=()=>{d.g=GM.addSummon('golem',d.p.clone().setY(0),d.hp*d.mul,d.dmg*d.mul,d.p.clone());};if(window.WFX)WFX.circle(d.p.clone().setY(0),sp);else sp();}continue;}// 쓰러지면 20초 뒤 다시
     d.acc+=dt;if(d.acc<.5)continue;d.acc-=.5;// 장판·감속은 0.5초마다
-    for(const e of GM.EN){if(e.dead||e.st==='tunnel')continue;const dd=d.a?segD(e.p,d.a,d.b):Math.hypot(e.p.x-d.p.x,e.p.z-d.p.z);if(dd>d.r)continue;
+    const ins=[];for(const e of GM.EN){if(e.dead||e.st==='tunnel')continue;const dd=d.a?segD(e.p,d.a,d.b):Math.hypot(e.p.x-d.p.x,e.p.z-d.p.z);if(dd>d.r)continue;ins.push(e);
       if(d.k){e.slowT=Math.max(e.slowT||0,.6);e.slowK=Math.max(e.slowK||0,d.k);}
       if(d.fx==='slow'&&d.dps)GM.dmgEnemy(e,d.dps*.5*d.mul,{type:'phys'});
       if(d.fx==='burn'){e.burn=Math.max(e.burn||0,1);e.burnD=Math.max(e.burnD||0,d.dps*d.mul);}}
+    if(window.WFX)WFX.fortField(d,ins);// 결계 맥동 · 철조망 걸림 · 고슴도치 긁힘 · 화염 지대 번짐 · 서리 가시 · 세계수 잎 (wfx.js)
     if(d.fx==='grow'){const [cx,,cz]=W.toCell(d.p),r=d.r/CS;fortCells(i=>{const x=i%NX,z=Math.floor(i/NX)%NZ;if(Math.hypot(x-cx,z-cz)<r)healCell(i,d.hps*.5);});}}}
 /* 편의시설: 근처에서 E (작업대 열기 · 탄창 보충 · 벽 수리 · 마나 채우기), 나머지는 웨이브 사이에 저절로 */
 function use(){if(!window.GM||!nearAm)return false;const G=GM.G,pl=GM.pl,a=nearAm,t=G.time;

@@ -6,19 +6,26 @@ const CRES=[0,28,32,40,48,56];// 사람 키 칸 수 (캐릭터 시안 v2)
 /* ---------- 새 모델: 기획서엔 있는데 시안엔 없던 것 ---------- */
 function catapult(P){const t=P.t;// 투석기: 나무 틀 + 바퀴 + 팔 + 바구니
   for(const s of [-1,1]){P.box(-.9,.35,s*.42,.9,.5,s*.55,'wood');P.seg(-.5,.5,s*.48,0,1.5,s*.48,.07,'wood');P.seg(.5,.5,s*.48,0,1.5,s*.48,.07,'wood');
-    for(const x of [-.65,.65]){P.cyl('z',x,.32,0,.32,s*.56,s*.68,'wood');if(t>=2)P.cyl('z',x,.32,0,.33,s*.56,s*.68,'iron',null,.27);P.cyl('z',x,.32,0,.06,s*.5,s*.72,'iron');}}
+    for(const x of [-.65,.65])P.float({limb:'cw'+(s<0?0:1)+(x<0?0:1),at:[x,.32,s*.62]},()=>{P.cyl('z',x,.32,0,.32,s*.56,s*.68,'wood');if(t>=2)P.cyl('z',x,.32,0,.33,s*.56,s*.68,'iron',null,.27);P.cyl('z',x,.32,0,.06,s*.5,s*.72,'iron');P.box(x-.03,.06,s*.66,x+.03,.58,s*.69,'iron');});}
   P.box(-.9,.42,-.42,-.75,.5,.42,'wood');P.box(.75,.42,-.42,.9,.5,.42,'wood');P.cyl('z',0,1.45,0,.07,-.5,.5,'iron');
-  P.seg(.75,1.6,0,-.95,1.05,0,.08,'wood');P.box(-1.15,1.05,-.2,-.8,1.15,.2,'wood');P.box(-1.15,1.1,-.2,-1.1,1.3,.2,'wood');P.box(-.85,1.1,-.2,-.8,1.3,.2,'wood');P.ell(-.98,1.22,0,.13,.12,.13,'stone');
-  if(t>=2){P.box(.5,.5,-.3,.9,.9,.3,'stone');for(const s of [-1,1])P.seg(.7,.9,s*.2,.75,1.6,0,.02,'rope');}
-  if(t>=3){P.box(-.9,.5,-.56,.9,.54,-.52,'iron');P.box(-.9,.5,.52,.9,.54,.56,'iron');P.box(-.2,1.5,-.05,.2,1.9,.05,'red');P.seg(0,1.45,0,0,2.2,0,.02,'wood');P.box(.02,1.9,-.01,.4,2.15,.01,'red');}}
+  /* 움직이는 부분 (eanim.js): 앞 = +x. 던지는 팔(축 0,1.45) · 바구니 돌 · 뒤쪽 감개(톱니 감기) · 바퀴 4개 */
+  P.float({limb:'cArm',at:[0,1.45,0]},()=>{P.seg(.75,1.6,0,-.95,1.05,0,.08,'wood');P.box(-1.15,1.05,-.2,-.8,1.15,.2,'wood');P.box(-1.15,1.1,-.2,-1.1,1.3,.2,'wood');P.box(-.85,1.1,-.2,-.8,1.3,.2,'wood');});
+  P.float({limb:'cRock',at:[-.98,1.22,0],par:'cArm'},()=>P.ell(-.98,1.22,0,.13,.12,.13,'stone'));
+  P.float({limb:'cWinch',at:[-.62,.66,0]},()=>{P.cyl('z',-.62,.66,0,.09,-.4,.4,'wood');for(const s of [-1,1]){P.box(-.64,.48,s*.41-.02,-.6,.84,s*.41+.02,'iron');P.box(-.8,.64,s*.41-.02,-.44,.68,s*.41+.02,'iron');}});
+  if(t>=2)P.box(.5,.5,-.3,.9,.9,.3,'stone');
+  if(t>=3){P.box(-.9,.5,-.56,.9,.54,-.52,'iron');P.box(-.9,.5,.52,.9,.54,.56,'iron');P.seg(-.85,.5,.5,-.85,2.2,.5,.02,'wood');P.box(-.83,1.9,.49,-.43,2.15,.51,'red');}}
 function tower(P){const t=P.t,H=6.2;// 공성탑: 바퀴 달린 나무 탑 + 위 다리
   P.fill(-.9,0,-.9,.9,H,.9,(x,y,z)=>{const e=Math.abs(x)>.82||Math.abs(z)>.82;if(!e&&y>.3&&Math.abs(y%1.55)>.1)return null;const ver=Math.abs(Math.abs(x)-.85)<.08&&Math.abs(Math.abs(z)-.85)<.08;
     return ver?['wood',null,6]:['plank',null,8+Math.round(Math.sin(y*20+x*3)*2)];});
-  for(const sx of [-1,1])for(const sz of [-1,1])P.cyl('x',sx*.95,.38,sz*.65,.38,sx*.9,sx*1.02,'wood');
+  for(const sx of [-1,1])for(const sz of [-1,1])P.float({limb:'tw'+(sx<0?0:1)+(sz<0?0:1),at:[sx*.96,.38,sz*.65]},()=>P.cyl('x',sx*.95,.38,sz*.65,.38,sx*.9,sx*1.02,'wood'));// 바퀴 = 굴러감 (eanim.js)
   if(t>=2){P.fill(-.92,0,.82,.92,H,.95,(x,y)=>Math.abs((y*4)%1-.5)<.12?['iron',null,7]:null);}
   P.box(-.95,H,-.95,.95,H+.1,.95,'wood');for(let i=0;i<5;i++)P.box(-.95+i*.45,H+.1,-.95,-.75+i*.45,H+.5,-.8,'plank');
-  P.box(-.6,H-.6,.95,.6,H+.05,1.05,'plank');if(t>=3){P.box(-.6,H-1.6,.96,.6,H-.8,.99,'red');P.box(-.1,H-1.4,.99,.1,H-1.0,1.0,'gold');}}
+  P.float({spin:'z',spd:0,at:[0,H,1],part:'bridge'},()=>{P.box(-.6,H,.95,.6,H+1.3,1.05,'plank');for(const x of [-.42,.42])P.box(x-.04,H,1.04,x+.04,H+1.3,1.08,'iron');});/* 다리: 접힌 채 서 있다가 성벽에 붙으면 내려옴 */if(t>=3){P.box(-.6,H-1.6,.96,.6,H-.8,.99,'red');P.box(-.1,H-1.4,.99,.1,H-1.0,1.0,'gold');}}
 function ladderProp(P){for(const s of [-1,1])P.box(s*.22,0,-.03,s*.28,3.2,.03,'wood');for(let y=.25;y<3.2;y+=.3)P.box(-.22,y,-.025,.22,y+.05,.025,'wood');}
+/* 사다리병: 어깨에 멘 사다리(등 뒤 z<−0.15의 나무·쇠)를 따로 떼어 'cargo' 층으로 → 세우기 동작에서 들어 올렸다가 손에서 놓음 (eanim.js) */
+function ladderMan(P){B.ladder(P);const c=P.c,M=P.layers[0].M,MN=B.MATS,cg=new Map();
+  for(const [k,v] of M){const z=(Math.floor(k/1048576)-512+.5)*c,m=MN[(v&255)-1];if(z<-.15&&(m==='wood'||m==='iron'||m==='steel'))cg.set(k,v);}for(const k of cg.keys())M.delete(k);
+  P.layers.push({M:cg,anim:{limb:'cargo',at:[0,P.rig.tt+.12,-.2]}});}
 function golem(P){const t=P.t;// 소환진 골렘
   P.box(-.32,0,-.18,-.08,.5,.18,'stone');P.box(.08,0,-.18,.32,.5,.18,'stone');P.box(-.42,.5,-.28,.42,1.25,.28,'stone');P.box(-.2,1.25,-.2,.2,1.55,.2,'stone');
   for(const s of [-1,1]){P.box(s*.42,.45,-.16,s*.68,1.2,.16,'stone');P.box(s*.44,.3,-.2,s*.7,.5,.2,'stone');}
@@ -28,63 +35,69 @@ function treant(P){// 세계수 소환수
   P.ell(0,1.35,0,.42,.35,.42,'leaf');P.ell(.2,1.55,.1,.22,.2,.22,'leaf2');P.box(-.1,.9,.15,-.04,.96,.17,'life');P.box(.04,.9,.15,.1,.96,.17,'life');P.glow(0,.93,.2,'life',.25);}
 function cannonT(P){const t=P.t;// 대포 포탑: 나무 포가 + 청동 포신
   P.box(-.4,0,-.35,.4,.25,.35,'wood');for(const s of [-1,1]){P.box(-.3,.25,s*.2,.25,.55,s*.28,'wood');P.cyl('z',-.25,.18,0,.18,s*.36,s*.42,'wood');P.cyl('z',.25,.18,0,.18,s*.36,s*.42,'wood');}
-  P.cyl('x',0,.55,0,.13,-.35,.15,'brass');P.cyl('x',0,.55,0,.1,.15,.75,'brass');P.cyl('x',0,.55,0,.12,.7,.78,'brass');P.cyl('x',0,.55,0,.06,.74,.79,'dark');
-  if(t>=2){P.cyl('x',0,.55,0,.135,.1,.14,'gold');P.cyl('x',0,.55,0,.12,.45,.48,'gold');}P.ell(-.4,.55,0,.08,.08,.08,'brass');}
+  P.float({spin:'x',spd:0,at:[0,.55,0],part:'bar'},()=>{P.cyl('x',0,.55,0,.13,-.35,.15,'brass');P.cyl('x',0,.55,0,.1,.15,.75,'brass');P.cyl('x',0,.55,0,.12,.7,.78,'brass');P.cyl('x',0,.55,0,.06,.74,.79,'dark');
+  if(t>=2){P.cyl('x',0,.55,0,.135,.1,.14,'gold');P.cyl('x',0,.55,0,.12,.45,.48,'gold');}P.ell(-.4,.55,0,.08,.08,.08,'brass');});}// 포신 = 반동 부품(part bar)
 function barrierT(P){P.box(-.4,0,-.4,.4,.2,.4,'stone');P.fill(-.22,.2,-.22,.22,1.6,.22,(x,y,z)=>{const r=.22-(y-.2)*.08;return Math.max(Math.abs(x),Math.abs(z))<r?['stone',null,8+(Math.abs(x)>Math.abs(z)?2:-1)]:null;});
-  for(const y of [.5,.9,1.3])P.box(-.2,y,.18-.08*(y-.2),.2,y+.06,.2,'rune');P.float({bob:.06,spd:1.6},()=>{P.fill(-.14,1.7,-.14,.14,2.1,.14,B.facet(0,1.9,0,.13,.2,'gemB'));});P.glow(0,1.9,0,'rune',.9);}
+  for(const y of [.5,.9,1.3])P.box(-.2,y,.18-.08*(y-.2),.2,y+.06,.2,'rune');P.float({bob:.05,spd:2.51,part:'gem'},()=>{P.fill(-.14,1.7,-.14,.14,2.1,.14,B.facet(0,1.9,0,.13,.2,'gemB'));});P.glow(0,1.9,0,'rune',.9);}
 function summonT(P){P.cyl('y',0,0,0,.75,0,.12,'stone',null,.55);P.cyl('y',0,0,0,.52,0,.06,'violet');for(let i=0;i<6;i++){const a=i*Math.PI/3;P.box(Math.cos(a)*.65-.07,.1,Math.sin(a)*.65-.07,Math.cos(a)*.65+.07,.5,Math.sin(a)*.65+.07,'stone');P.ell(Math.cos(a)*.65,.55,Math.sin(a)*.65,.05,.05,.05,'arcane');}
-  P.float({spin:'y',spd:.8,at:[0,0,0]},()=>{P.cyl('y',0,0,0,.45,.08,.1,'arcane',null,.4);});P.glow(0,.3,0,'arcane',1.1);}
+  P.float({spin:'y',spd:.105,at:[0,0,0],part:'ring'},()=>{P.cyl('y',0,0,0,.45,.08,.1,'arcane',null,.4);});P.glow(0,.3,0,'arcane',1.1);}
 function railT(P){// 마도포 (마법화기 — 미래 기술 허용)
   P.box(-.45,0,-.45,.45,.3,.45,'onyx');P.cyl('y',0,0,0,.3,.3,.55,'onyx');P.box(-.35,.55,-.18,.35,.85,.18,'onyx');P.box(-.36,.62,-.19,.36,.66,.19,'gold');
-  P.cyl('x',0,.72,0,.06,.35,1.25,'onyx');for(const x of [.5,.7,.9,1.1])P.cyl('x',0,.72,0,.11,x,x+.05,'alloy',null,.07);P.cyl('x',0,.72,0,.025,.35,1.27,'rune');P.glow(1.28,.72,0,'rune',.4);P.box(-.3,.85,-.02,.3,.88,.02,'rune');}
+  P.float({spin:'x',spd:0,at:[0,.72,0],part:'bar'},()=>{P.cyl('x',0,.72,0,.06,.35,1.25,'onyx');for(const x of [.5,.7,.9,1.1])P.cyl('x',0,.72,0,.11,x,x+.05,'alloy',null,.07);P.cyl('x',0,.72,0,.025,.35,1.27,'rune');P.glow(1.28,.72,0,'rune',.4);});P.box(-.3,.85,-.02,.3,.88,.02,'rune');}
 /* ---------- 방어시설 확장 모델 (포신 = +x) ---------- */
 function mgT(P){P.box(-.42,0,-.42,.42,.18,.42,'olive');for(const s of [-1,1])P.box(-.35,.18,s*.3,.35,.42,s*.4,'olive');// 모래주머니 벽
-  P.cyl('y',0,0,0,.08,.18,.55,'gun');P.box(-.22,.5,-.1,.18,.7,.1,'gun');P.cyl('x',0,.6,0,.05,.15,.85,'gun');P.cyl('x',0,.6,0,.07,.15,.45,'dark',null,.06);P.box(-.05,.48,-.14,.06,.54,-.1,'brass');P.box(-.3,.62,-.03,-.22,.7,.03,'gun');}
-function mortarT(P){P.box(-.4,0,-.4,.4,.1,.4,'olive');P.cyl('y',0,0,0,.28,.1,.18,'gun');P.fill(-.1,.18,-.1,.7,1.1,.1,(x,y,z)=>{const u=(x+.1)*.8+(y-.18)*.6,px=x-(-.1+u*.62),py=y-(.18+u*.74);return u>0&&u<1.05&&Math.hypot(px*.76-py*.64,z)<.1?['gun',null,u>1?3:1]:null;});
+  P.cyl('y',0,0,0,.08,.18,.55,'gun');P.float({spin:'x',spd:0,at:[0,.6,0],part:'bar'},()=>{P.box(-.22,.5,-.1,.18,.7,.1,'gun');P.cyl('x',0,.6,0,.05,.15,.85,'gun');P.cyl('x',0,.6,0,.07,.15,.45,'dark',null,.06);P.box(-.05,.48,-.14,.06,.54,-.1,'brass');P.box(-.3,.62,-.03,-.22,.7,.03,'gun');});}
+function mortarT(P){P.box(-.4,0,-.4,.4,.1,.4,'olive');P.cyl('y',0,0,0,.28,.1,.18,'gun');P.float({spin:'x',spd:0,at:[-.1,.18,0],part:'bar'},()=>P.fill(-.1,.18,-.1,.7,1.1,.1,(x,y,z)=>{const u=(x+.1)*.8+(y-.18)*.6,px=x-(-.1+u*.62),py=y-(.18+u*.74);return u>0&&u<1.05&&Math.hypot(px*.76-py*.64,z)<.1?['gun',null,u>1?3:1]:null;}));
   for(const s of [-1,1])P.path([[.05,.18,s*.25],[.25,.5,s*.05]],.025,'iron');P.box(-.35,.1,.25,-.15,.3,.38,'brass');}
-function sentryT(P){P.cyl('y',0,0,0,.4,0,.15,'steel');P.cyl('y',0,0,0,.18,.15,.45,'gun');P.box(-.28,.45,-.22,.3,.82,.22,'steel');P.box(-.29,.5,-.23,.31,.54,.23,'dark');
-  P.box(.12,.62,-.2,.3,.74,-.12,'tritium');for(const z of [-.08,.08])P.cyl('x',0,.64,z,.045,.3,1,'gun');P.cyl('x',0,.64,0,.11,.8,.86,'dark');P.box(-.2,.82,-.04,.1,.88,.04,'dark');P.glow(.2,.68,-.16,'tritium',.15);}
+function sentryT(P){P.cyl('y',0,0,0,.4,0,.15,'steel');P.cyl('y',0,0,0,.18,.15,.45,'gun');P.float({spin:'x',spd:0,at:[0,.64,0],part:'bar'},()=>{P.box(-.28,.45,-.22,.3,.82,.22,'steel');P.box(-.29,.5,-.23,.31,.54,.23,'dark');
+  P.box(.12,.62,-.2,.3,.74,-.12,'tritium');for(const z of [-.08,.08])P.cyl('x',0,.64,z,.045,.3,1,'gun');P.cyl('x',0,.64,0,.11,.8,.86,'dark');P.box(-.2,.82,-.04,.1,.88,.04,'dark');P.glow(.2,.68,-.16,'tritium',.15);});}
 function batteryT(P){P.box(-.5,0,-.5,.5,.25,.5,'olive');P.box(-.45,.25,-.42,.4,.6,.42,'olive');P.box(-.46,.6,-.43,.41,.66,.43,'gun');
-  P.cyl('x',0,.48,0,.17,.2,1.35,'gun');P.cyl('x',0,.48,0,.21,.2,.55,'olive');P.cyl('x',0,.48,0,.2,1.25,1.4,'dark');P.cyl('x',0,.48,0,.08,1.38,1.41,'onyx');for(const x of [.7,1])P.cyl('x',0,.48,0,.185,x,x+.04,'gun');}
+  P.float({spin:'x',spd:0,at:[0,.48,0],part:'bar'},()=>{P.cyl('x',0,.48,0,.17,.2,1.35,'gun');P.cyl('x',0,.48,0,.21,.2,.55,'olive');P.cyl('x',0,.48,0,.2,1.25,1.4,'dark');P.cyl('x',0,.48,0,.08,1.38,1.41,'onyx');for(const x of [.7,1])P.cyl('x',0,.48,0,.185,x,x+.04,'gun');});}
 function firetowerT(P){P.fill(-.3,0,-.3,.3,1.3,.3,(x,y,z)=>{const r=.3-y*.1;return Math.max(Math.abs(x),Math.abs(z))<r?['stone',null,8+((Math.floor(y*8)+Math.floor((x+z)*6))&1?1:-1)]:null;});
   P.box(-.24,1.3,-.24,.24,1.38,.24,'iron');for(const [x,z] of [[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]])P.box(x-.04,1.38,z-.04,x+.04,1.55,z+.04,'iron');P.cyl('y',0,0,0,.14,1.38,1.46,'mana');
-  P.float({bob:.05,spd:2.4},()=>{P.ell(0,1.62,0,.13,.17,.13,'fire');P.ell(0,1.7,0,.07,.1,.07,'holy');});P.glow(0,1.65,0,'fire',1.2);}
+  P.float({bob:.012,spd:31.4,part:'flame'},()=>{P.ell(0,1.62,0,.13,.17,.13,'fire');P.ell(0,1.7,0,.07,.1,.07,'holy');});P.glow(0,1.65,0,'fire',1.2);}
 function frostT(P){P.cyl('y',0,0,0,.4,0,.14,'stone',null,.32);for(let i=0;i<5;i++){const a=i*1.256,r=i?.2:0,h=i?.55:1.05;P.fill(-.5,.1,-.5,.5,1.3,.5,(x,y,z)=>{const dx=x-Math.cos(a)*r,dz=z-Math.sin(a)*r,k=1-(y-.14)/h;return k>0&&Math.hypot(dx,dz)<.11*k+.02?['ice',null,y>.14+h*.7?3:2]:null;});}
-  P.float({spin:'y',spd:.6,at:[0,0,0]},()=>{for(let i=0;i<3;i++){const a=i*2.094;P.ell(Math.cos(a)*.42,.9,Math.sin(a)*.42,.035,.035,.035,'ice');}});P.glow(0,.7,0,'ice',.9);}
+  P.float({spin:'y',spd:-.175,at:[0,0,0],part:'orb'},()=>{for(let i=0;i<3;i++){const a=i*2.094;P.ell(Math.cos(a)*.42,.9,Math.sin(a)*.42,.035,.035,.035,'ice');}});P.glow(0,.7,0,'ice',.9);}
 function spireT(P){P.cyl('y',0,0,0,.36,0,.16,'stone');P.fill(-.2,.16,-.2,.2,1.9,.2,(x,y,z)=>{const r=.16-(y-.16)*.06;return Math.hypot(x,z)<r?['onyx',null,(Math.floor(y*10)&1)?8:9]:null;});
-  for(const y of [.6,1.1,1.5])P.cyl('y',0,0,0,.15-(y-.16)*.06+.02,y,y+.05,'rune');P.float({bob:.05,spd:3},()=>{P.fill(-.14,2,-.14,.14,2.45,.14,B.facet(0,2.22,0,.12,.22,'gemB'));});P.glow(0,2.2,0,'rune',1.1);}
+  for(const y of [.6,1.1,1.5])P.cyl('y',0,0,0,.15-(y-.16)*.06+.02,y,y+.05,'rune');P.float({bob:.05,spd:2.51,part:'gem'},()=>{P.fill(-.14,2,-.14,.14,2.45,.14,B.facet(0,2.22,0,.12,.22,'gemB'));});P.glow(0,2.2,0,'rune',1.1);}
 function meteorT(P){P.cyl('y',0,0,0,.72,0,.12,'onyx',null,.5);P.cyl('y',0,0,0,.5,0,.05,'violet');for(let i=0;i<4;i++){const a=i*Math.PI/2+.785;P.box(Math.cos(a)*.55-.08,.1,Math.sin(a)*.55-.08,Math.cos(a)*.55+.08,.75,Math.sin(a)*.55+.08,'onyx');P.ell(Math.cos(a)*.55,.8,Math.sin(a)*.55,.06,.06,.06,'holy');}
-  P.float({spin:'y',spd:.5,bob:.08,at:[0,0,0]},()=>{P.fill(-.2,.6,-.2,.2,1.2,.2,B.facet(0,.9,0,.17,.28,'holy'));P.cyl('y',0,0,0,.38,.88,.9,'gold',null,.36);});P.glow(0,.9,0,'holy',1.3);}
+  P.float({spin:'y',spd:.105,at:[0,0,0],part:'gem'},()=>{P.fill(-.2,.6,-.2,.2,1.2,.2,B.facet(0,.9,0,.17,.28,'holy'));P.cyl('y',0,0,0,.38,.88,.9,'gold',null,.36);});P.glow(0,.9,0,'holy',1.3);}
 function saplingT(P){P.cyl('y',0,0,0,.42,0,.12,'stone',null,.3);P.cyl('y',0,0,0,.34,.12,.2,'bark');P.fill(-.12,.2,-.12,.12,1.15,.12,(x,y,z)=>Math.hypot(x+Math.sin(y*5)*.03,z)<.08-(y-.2)*.025?['bark',null,1]:null);
   for(const [x,y,z,r] of [[0,1.25,0,.36],[.22,1.05,.08,.24],[-.2,1.1,-.1,.24],[.05,1.45,.12,.2]])P.ell(x,y,z,r,r*.8,r,'leaf2');for(const [x,y,z] of [[.15,1.3,.25],[-.25,1.2,.15],[.1,1.55,-.2]])P.ell(x,y,z,.04,.04,.04,'life');P.glow(0,1.3,0,'life',.9);}
 function watchT(P){for(const [x,z] of [[-.35,-.35],[.35,-.35],[-.35,.35],[.35,.35]])P.box(x-.05,0,z-.05,x+.05,1.5,z+.05,'wood');for(const y of [.5,1])P.box(-.38,y,-.02,.38,y+.05,.02,'plank');
   P.box(-.48,1.5,-.48,.48,1.58,.48,'plank');for(const [a,b,c,d] of [[-.48,-.48,.48,-.42],[-.48,.42,.48,.48],[-.48,-.48,-.42,.48],[.42,-.48,.48,.48]])P.box(a,1.58,b,c,1.8,d,'wood');
-  P.fill(-.55,1.95,-.55,.55,2.3,.55,(x,y,z)=>{const r=.55-(y-1.95)*1.5;return Math.max(Math.abs(x),Math.abs(z))<r&&Math.max(Math.abs(x),Math.abs(z))>r-.08?['red',null,1]:null;});for(const [x,z] of [[-.4,-.4],[.4,.4]])P.box(x-.03,1.8,z-.03,x+.03,1.98,z+.03,'wood');}
+  P.fill(-.55,1.95,-.55,.55,2.3,.55,(x,y,z)=>{const r=.55-(y-1.95)*1.5;return Math.max(Math.abs(x),Math.abs(z))<r&&Math.max(Math.abs(x),Math.abs(z))>r-.08?['red',null,1]:null;});for(const [x,z] of [[-.4,-.4],[.4,.4]])P.box(x-.03,1.8,z-.03,x+.03,1.98,z+.03,'wood');
+  P.float({spin:'x',spd:0,at:[.4,2,.4],part:'flag'},()=>{P.box(.38,1.98,.38,.42,2.5,.42,'wood');P.box(.42,2.3,.39,.72,2.48,.41,'red');});}// 깃발 = 망루 대기 동작
 function skyT(P){P.box(-.5,0,-.5,.5,.3,.5,'onyx');P.box(-.5,.3,-.5,.5,.34,.5,'gold');P.cyl('y',0,0,0,.3,.34,.7,'alloy');for(let i=0;i<4;i++){const a=i*Math.PI/2;P.path([[Math.cos(a)*.45,.34,Math.sin(a)*.45],[Math.cos(a)*.2,1.3,Math.sin(a)*.2]],.04,'onyx');}
-  P.cyl('y',0,0,0,.12,.7,1.45,'onyx');for(const y of [.9,1.1,1.3])P.cyl('y',0,0,0,.2,y,y+.04,'alloy');P.float({bob:.06,spd:2},()=>{P.fill(-.16,1.5,-.16,.16,1.9,.16,B.facet(0,1.7,0,.14,.2,'tritium'));});P.glow(0,1.7,0,'tritium',1.3);}
-function chest(P){const t=P.t;P.box(-.3,0,-.2,.3,.3,.2,t>=4?'red':'wood');P.box(-.31,.3,-.21,.31,.38,.21,t>=4?'gold':'iron');P.box(-.3,.38,-.2,.3,.46,.2,t>=4?'red':'wood');
-  P.box(-.05,.24,.2,.05,.36,.22,'gold');for(const x of [-.25,.25])P.box(x-.02,0,-.21,x+.02,.46,.21,t>=4?'gold':'iron');}
+  P.cyl('y',0,0,0,.12,.7,1.45,'onyx');for(const y of [.9,1.1,1.3])P.cyl('y',0,0,0,.2,y,y+.04,'alloy');P.float({bob:.05,spd:3.14,part:'gem'},()=>{P.fill(-.16,1.5,-.16,.16,1.9,.16,B.facet(0,1.7,0,.14,.2,'tritium'));});P.glow(0,1.7,0,'tritium',1.3);}
+function chest(P){const t=P.t;P.box(-.3,0,-.2,.3,.3,.2,t>=4?'red':'wood');P.box(-.31,.3,-.21,.31,.38,.21,t>=4?'gold':'iron');
+  P.box(-.05,.24,.2,.05,.36,.22,'gold');for(const x of [-.25,.25])P.box(x-.02,0,-.21,x+.02,.38,.21,t>=4?'gold':'iron');
+  // 뚜껑은 뒤쪽 경첩에 매단 따로 층 (o.limbs.lid): 닫혀 있으면 모양은 그대로, 열 때 상자 박자(C2)로 돎
+  P.float({limb:'lid',at:[0,.38,-.21]},()=>{P.box(-.3,.38,-.2,.3,.46,.2,t>=4?'red':'wood');for(const x of [-.25,.25])P.box(x-.02,.38,-.21,x+.02,.46,.21,t>=4?'gold':'iron');});}
 /* ---------- 목록 ---------- */
 const WMOD={pistol:[B.pistol,.3],smg:[B.smg,.56],ar:[B.rifle,.91],lmg:[B.lmg,1.16],rotary:[B.rotary,1.3],ragnarok:[B.ragnarok,1.15],
  wand:[B.wand,.35],staff:[B.staff,1.42],estaff:[B.estaff,1.55],scepter:[B.scepter,1.6],worldtree:[B.worldtree,1.75]};
-const CHARS={adventurer:B.adventurer,knight:B.knight,priest:B.priest,archer:B.archer,mage:B.mage,dwarf:B.dwarf,ladder:B.ladder,paladin:B.paladin,warrior:B.warrior,heroMage:B.heroMage,saint:B.saint,rogue:B.rogue,hero:B.heroM};
+const CHARS={adventurer:B.adventurer,knight:B.knight,priest:B.priest,archer:B.archer,mage:B.mage,dwarf:B.dwarf,ladder:ladderMan,paladin:B.paladin,warrior:B.warrior,heroMage:B.heroMage,saint:B.saint,rogue:B.rogue,hero:B.heroM};
 const PROPS={catapult:[catapult,[0,.11,.075,.055]],tower:[tower,[0,.16,.11,.08]],ladder:[ladderProp,[0,.06,.05,.04]],golem:[golem,[0,.07,.05,.04]],treant:[treant,[0,.07,.05,.04]],
  cannon:[cannonT,[0,.06,.04,.03,.025,.02]],barrier:[barrierT,[0,.06,.04,.03,.025,.02]],summon:[summonT,[0,.06,.045,.035,.03,.025]],rail:[railT,[0,.05,.035,.025,.02,.016]],mg:[mgT,[0,.06,.045,.035,.03,.025]],mortar:[mortarT,[0,.06,.045,.035,.03,.025]],sentry:[sentryT,[0,.06,.045,.035,.03,.025]],battery:[batteryT,[0,.06,.045,.035,.03,.025]],firetower:[firetowerT,[0,.06,.045,.035,.03,.025]],frost:[frostT,[0,.06,.045,.035,.03,.025]],spire:[spireT,[0,.06,.045,.035,.03,.025]],meteor:[meteorT,[0,.06,.045,.035,.03,.025]],sapling:[saplingT,[0,.06,.045,.035,.03,.025]],watch:[watchT,[0,.06,.045,.035,.03,.025]],sky:[skyT,[0,.06,.045,.035,.03,.025]],chest:[chest,[0,.05,.04,.03,.025,.02]]};
 /* ---------- 원형(지오메트리)을 한 번만 굽고 여러 개 꺼내 씀 ---------- */
 const CACHE=new Map(),emMats=new Map();
 /* 팔다리 분리: 관절 층 {limb, at}. 다리 = 엉덩이 아래 몸통 폭 안, 팔 = 빈손 쪽 어깨 바깥 */
 function rigSplit(P,c){const R=P.rig,base=P.layers[0],L={};const lay=(n,at,par)=>L[n]||(L[n]=(P.layers.push({M:new Map(),anim:{limb:n,at,par}}),P.layers[P.layers.length-1]));const kn=R.hip*.52,el=R.tt-.31,jt=1;// 무릎·팔꿈치: 모든 등급
+  const TS=[0,R.hip,0];lay('torso',TS);// 상체(엉덩이 위 · 머리 포함): 움찔·숙임·호흡을 다리와 따로 (eanim.js). 팔은 상체에 달림
   for(const [k,v] of [...base.M]){const x=(k%1024-512+.5)*c,y=(Math.floor(k/1024)%1024-512+.5)*c,z=(Math.floor(k/1048576)-512+.5)*c;let n=null,at=null;
     const sd=x<0?-1:1,S=x<0?'R':'L';let par=null;
     if(!R.noLegs&&y<R.hip-.03&&Math.abs(x)<.24*R.w&&Math.abs(z)<.2){const hp=[sd*.1*R.w,R.hip,0];lay('leg'+S,hp);if(jt&&!R.robe&&y<kn){n='shin'+S;at=[sd*.1*R.w,kn,0];par='leg'+S;}else{n='leg'+S;at=hp;}}
-    else if(!R.noArms&&(x<0?(y>R.tt-.85&&Math.abs(z)<.8&&x<-.2*R.w):(R.freeL&&y>R.tt-.75&&y<R.tt+.02&&Math.abs(z)<.2&&x>.19*R.w))){const sh=[sd*(.2*R.w+.05),R.tt-.06,0];lay('arm'+S,sh);if(jt&&(y<el||Math.abs(z)>.1)){n='fore'+S;at=[sd*(.2*R.w+.05),el,0];par='arm'+S;}else{n='arm'+S;at=sh;}}
+    else if(!R.noArms&&(x<0?(y>R.tt-.85&&Math.abs(z)<.8&&x<-.2*R.w):(R.freeL&&y>R.tt-.75&&y<R.tt+.02&&Math.abs(z)<.2&&x>.19*R.w))){const sh=[sd*(.2*R.w+.05),R.tt-.06,0];lay('arm'+S,sh,'torso');if(jt&&(y<el||Math.abs(z)>.1)){n='fore'+S;at=[sd*(.2*R.w+.05),el,0];par='arm'+S;}else{n='arm'+S;at=sh;}}
+    else if(y>=R.hip-.03){n='torso';at=TS;}
     if(n){lay(n,at,par).M.set(k,v);base.M.delete(k);}}}
 function proto(key,t,c,fn,RM){let pr=CACHE.get(key);if(pr)return pr;const t0=performance.now(),P=B.Painter(t,c,RM);fn(P);if(P.rig)rigSplit(P,c);const L=[];let tris=0,vox=0,cells=[];
-  for(const l of P.layers){const r=B.mesh(l.M,t,c);if(!r)continue;tris+=r.tris;vox+=r.vox;cells=cells.concat(r.cells);L.push({anim:l.anim,geo:r.geo,egeo:r.egeo,lay:l});}
+  for(const l of P.layers){const r=B.mesh(l.M,t,c);if(!r)continue;tris+=r.tris;vox+=r.vox;const c0=cells.length;cells=cells.concat(r.cells);L.push({anim:l.anim,geo:r.geo,egeo:r.egeo,lay:l,c0,c1:cells.length});}// c0~c1 = 이 층의 복셀 (사망 터짐을 층 위치에서)
   pr={key,L,G:P.G,O:P.O,aura:P.aura,t,c,tris,vox,cells,ms:Math.round(performance.now()-t0)};
   if(L.some(l=>l.egeo)){const m=new THREE.MeshBasicMaterial({vertexColors:true});emMats.set(key,m);pr.emat=m;}CACHE.set(key,pr);return pr;}
 function inst(pr){const root=new THREE.Group(),g=new THREE.Group();root.add(g);const o={root,g,pr,spins:[],bobs:[],glows:[],orbs:[],meshes:[],t:pr.t};const host=new Map();
   for(const l of pr.L){let h=g;if(l.anim){const pv=new THREE.Group(),inner=new THREE.Group();pv.add(inner);g.add(pv);
+      if(l.anim.part)(o.parts||(o.parts={}))[l.anim.part]=pv;
       if(l.anim.limb){const a=l.anim.at;pv.position.set(a[0],a[1],a[2]);inner.position.set(-a[0],-a[1],-a[2]);(o.limbs=o.limbs||{})[l.anim.limb]=pv;(o.limbIn=o.limbIn||{})[l.anim.limb]=inner;if(l.anim.par&&o.limbIn[l.anim.par])o.limbIn[l.anim.par].add(pv);}
       else if(l.anim.spin){const a=l.anim.at;pv.position.set(a[0],a[1],a[2]);inner.position.set(-a[0],-a[1],-a[2]);o.spins.push({g:pv,ax:l.anim.spin,spd:l.anim.spd});}else o.bobs.push({g:pv,amp:l.anim.bob,spd:l.anim.spd,ph:o.bobs.length*1.7});h=inner;}
     host.set(l.lay,h);if(l.geo){const m=new THREE.Mesh(l.geo,B.mtl);h.add(m);o.meshes.push(m);}if(l.egeo){const m=new THREE.Mesh(l.egeo,pr.emat);h.add(m);o.meshes.push(m);}}
@@ -93,8 +106,9 @@ function inst(pr){const root=new THREE.Group(),g=new THREE.Group();root.add(g);c
   for(const ob of pr.O){const og=new THREE.Group();og.position.set(ob.cx,ob.cy,ob.cz);og.rotation.x=ob.tilt;const mm=new THREE.MeshBasicMaterial({color:B.emCol(ob.m)});
     for(let i=0;i<ob.n;i++){const a=i/ob.n*Math.PI*2,cb=new THREE.Mesh(B.cubeG,mm);cb.scale.setScalar(Math.max(ob.s,pr.c));cb.position.set(Math.cos(a)*ob.r,Math.sin(i*2.4)*ob.r*.15,Math.sin(a)*ob.r);og.add(cb);}g.add(og);o.orbs.push(og);}
   return o;}
-function tick(o,time){if(o.att)for(const a of o.att)tick(a,time);for(const b of o.bobs)b.g.position.y=Math.sin(time*b.spd+b.ph)*b.amp;for(const s of o.spins)s.g.rotation[s.ax]=time*s.spd;for(const ob of o.orbs)ob.rotation.y=time*1.2;
-  if(o.t>=5)for(const s of o.glows)s.material.opacity=.55+.3*Math.sin(time*4.2);}
+// o.tm·ampK·glowK: 손에 든 마법 무기만 feel.js 가 넣음 (쏠수록 빨리 돌고 크게 뜸, 빛 = 마나) · s.ang: 회전포 총열 각도
+function tick(o,time){if(o.tm!=null)time=o.tm;const k=o.ampK==null?1:o.ampK;if(o.att)for(const a of o.att){a.tm=o.tm;a.ampK=o.ampK;a.glowK=o.glowK;tick(a,time);}for(const b of o.bobs)b.g.position.y=Math.sin(time*b.spd+b.ph)*b.amp*k;for(const s of o.spins)s.g.rotation[s.ax]=s.ang!=null?s.ang:time*s.spd;for(const ob of o.orbs)ob.rotation.y=time*1.2;
+  if(o.t>=5)for(const s of o.glows)s.material.opacity=o.glowK!=null?o.glowK:.55+.3*Math.sin(time*4.2);}
 function free(o){if(!o)return;if(o.att){for(const a of o.att)free(a);o.att=null;}o.root.parent&&o.root.parent.remove(o.root);for(const s of o.glows)s.material.dispose();}
 /* ---------- 무기: 넣은 재료로 색만 바꿈 (기획서 4장) ---------- */
 function remapFor(id,mats){if(!mats)return null;const RM={},body=mats['#'],bar=mats.B,rune=mats.R,core=mats.C;const MAG=WMOD[id]&&['wand','staff','estaff','scepter','worldtree'].includes(id);
@@ -170,7 +184,7 @@ const RK=n=>P=>{B[n](P);riftPost(P,n==='knight'?'knight':n==='adventurer'?'adv':
 function riftSoldier(P){const t=P.t,g=t>=5?1.2:t===4?1.06:1,hip=.78,tt=1.34,hy=tt+.06,cut=hy+.13,sh=t>=5?.06:.045,U='olive',V=t>=5?'gun':'cloth',T='cloth',K='dark',S='zskin',A='riftc',X='amethyst';
   const Q={box:(a,b,c,d,e,f,m,tn)=>P.box(a*g,b*g,c*g,d*g,e*g,f*g,m,tn),rbox:(a,b,c,d,e,f,r,m)=>P.rbox(a*g,b*g,c*g,d*g,e*g,f*g,r*g,m),ell:(a,b,c,x,y,z,m)=>P.ell(a*g,b*g,c*g,x*g,y*g,z*g,m),
     seg:(a,b,c,d,e,f,r,m)=>P.seg(a*g,b*g,c*g,d*g,e*g,f*g,r*g,m),cyl:(ax,x,y,z,r,a0,a1,m)=>P.cyl(ax,x*g,y*g,z*g,r*g,a0*g,a1*g,m)};
-  const bx=(x0,y0,z0,x1,y1,z1,m,tn)=>t>=3?Q.rbox(x0,y0,z0,x1,y1,z1,Math.min(.03,(x1-x0)/4,(y1-y0)/4),m):Q.box(x0,y0,z0,x1,y1,z1,m,tn);
+  const bx=(x0,y0,z0,x1,y1,z1,m,tn)=>t>=3?Q.rbox(Math.min(x0,x1),y0,z0,Math.max(x0,x1),y1,z1,Math.min(.03,Math.abs(x1-x0)/4,(y1-y0)/4),m):Q.box(x0,y0,z0,x1,y1,z1,m,tn);// 오른쪽(s=−1)은 x0>x1 → 둥근 상자는 순서를 맞춰야 안 비어짐 (3단계+ 오른다리·오른팔 사라지던 문제)
   P.rig={hip:hip*g,tt:tt*g,w:g,freeR:false,freeL:false,robe:false,noArms:1};
   // 다리 · 무릎 · 군화 (4+: 허벅지판 · 마디 정강이판 · 큰 군화)
   for(const s of [-1,1]){const lw=t>=4?.215:.195;bx(s*.025,.15,-.095,s*lw,hip,.095,U);bx(s*.02,0,-.11,s*(lw+.01),t>=4?.2:.16,t>=4?.18:.15,K);
@@ -224,7 +238,7 @@ Object.assign(CHARS,{riftSoldier});
 function rBody(P,o){const t=P.t,g=o.g||1,hip=.78,tt=1.34,hy=tt+.06,cut=hy+.13,sh=t>=5?.06:.045,S='zskin';
   const Q={box:(a,b,c,d,e,f,m,tn)=>P.box(a*g,b*g,c*g,d*g,e*g,f*g,m,tn),rbox:(a,b,c,d,e,f,r,m)=>P.rbox(a*g,b*g,c*g,d*g,e*g,f*g,r*g,m),ell:(a,b,c,x,y,z,m)=>P.ell(a*g,b*g,c*g,x*g,y*g,z*g,m),
     seg:(a,b,c,d,e,f,r,m)=>P.seg(a*g,b*g,c*g,d*g,e*g,f*g,r*g,m),cyl:(ax,x,y,z,r,a0,a1,m)=>P.cyl(ax,x*g,y*g,z*g,r*g,a0*g,a1*g,m)};
-  const bx=(x0,y0,z0,x1,y1,z1,m)=>t>=3?Q.rbox(x0,y0,z0,x1,y1,z1,Math.min(.03,(x1-x0)/4,(y1-y0)/4,(z1-z0)/4),m):Q.box(x0,y0,z0,x1,y1,z1,m);
+  const bx=(x0,y0,z0,x1,y1,z1,m)=>t>=3?Q.rbox(Math.min(x0,x1),y0,z0,Math.max(x0,x1),y1,z1,Math.min(.03,Math.abs(x1-x0)/4,(y1-y0)/4,(z1-z0)/4),m):Q.box(x0,y0,z0,x1,y1,z1,m);// x 순서 맞춤 (위와 같은 이유)
   P.rig={hip:hip*g,tt:tt*g,w:g,freeR:!o.hR,freeL:!o.hL,robe:!!o.robe,noLegs:!!o.robe,noArms:o.noArms};
   if(o.robe){for(let i=0;i<6;i++){const y0=i*(hip+.06)/6,f=.3-i*.022;bx(-f,y0,-f*.85,f,y0+(hip+.06)/6+.005,f*.85,o.robe);}if(o.hem)Q.box(-.305,0,-.26,.305,.05,.26,o.hem);}
   else for(const s of [-1,1]){bx(s*.025,.15,-.095,s*.195,hip,.095,o.leg);bx(s*.02,0,-.11,s*.2,.16,.15,o.boot);}
@@ -314,7 +328,7 @@ function riftPriest(P){const t=P.t,g=t>=5?1.2:t===4?1.06:1,RB='robe',X='amethyst
 Object.assign(CHARS,{riftRiot,riftKnight,riftAdv,riftMage,riftPriest});
 /* ===== 변이 보스 ===== */
 function bossMark(P,b,ringM){const {Q,tt,hy,sh}=b;Q.box(-.07,tt-.32,.13,.07,tt-.16,.17,'amethyst');Q.box(-.045,tt-.3,.14,.045,tt-.18,.18,'riftc');// 가슴 핵(약점)
-  P.float({bob:.02*b.g,spd:.9},()=>{for(let i=0;i<12;i++){const a=i/12*Math.PI*2,r=.36;Q.box(Math.cos(a)*r-.03+sh,hy+.24+Math.sin(a)*r-.03,-.32,Math.cos(a)*r+.03+sh,hy+.24+Math.sin(a)*r+.03,-.26,i%2?'riftc':ringM);}});}
+  P.float({spin:'z',spd:.9,at:[sh*b.g,(hy+.24)*b.g,-.29*b.g]},()=>{for(let i=0;i<12;i++){/* 고리: 제자리 회전 — 기술·분노 때 빨라지고 거꾸로 (eanim.js) */const a=i/12*Math.PI*2,r=.36;Q.box(Math.cos(a)*r-.03+sh,hy+.24+Math.sin(a)*r-.03,-.32,Math.cos(a)*r+.03+sh,hy+.24+Math.sin(a)*r+.03,-.26,i%2?'riftc':ringM);}});}
 function riftPaladin(P){const t=P.t,g=1.45,M='onyx',N='blue',X='amethyst',A='riftc';
   const b=rBody(P,{g,leg:M,boot:'iron',top:N,sleeve:M,glove:'iron',belt:'dark',hR:[-.28,-.36,.2],hL:[.27,-.36,.22],noEyes:1,noMouth:1});const {Q,bx,hip,tt,hy,cut,sh,H}=b;
   bx(-.22,hip+.06,-.14,.22,tt-.02,.14,M);Q.box(-.1,hip+.1,.14,.1,tt-.08,.16,N);for(const s of [-1,1]){for(let i=0;i<3;i++){const y=tt+.06-i*.08,o=i*.025;bx(s*(.16+o),y-.09,-.16+o,s*(.4-o),y,.16-o,M);}bx(s*.035,hip-.3,.08,s*.2,hip-.04,.13,M);bx(s*.04,.2,.09,s*.2,.46,.135,M);}

@@ -239,7 +239,7 @@ function tile(x,ox,oy,m,s,vr){const p=M[m].p,px=(i,j,c)=>{x.fillStyle=c;x.fillRe
 function emptyTile(x,ox,oy,ch,s){x.fillStyle='#1f3f72';x.fillRect(ox,oy,s,s);x.fillStyle='#2d5592';x.fillRect(ox,oy,s,1);x.fillRect(ox,oy,1,s);x.fillStyle='#183462';x.fillRect(ox,oy+s-1,s,1);x.fillRect(ox+s-1,oy,1,s);
   const g=GLY[ch]||GLY['#'];x.fillStyle='#5f8fd0';for(let i=0;i<25;i++)if(g[i]==='1')x.fillRect(ox+5+(i%5),oy+5+Math.floor(i/5),1,1);}
 /* ---------- 판 그리기 ---------- */
-const T=16,bc=$('kBoard'),bx=bc.getContext('2d');let scale=3,ghost=null,fxs=[],fxLoop=false;
+const T=16,bc=$('kBoard'),bx=bc.getContext('2d');let scale=3,ghost=null,fxs=[],fxLoop=false;const GS={r:0,c:0,vr:0,vc:0,p:null,t:0,sh:0};// 고스트 스프링 상태 (D6)
 function layout(){const w=$('kBoardWrap'),{H,Wd}=S.bp,Wp=w.clientWidth-14,Hp=w.clientHeight-14;scale=Math.max(1,Math.floor(Math.min(Wp/(Wd*T),Hp/(H*T))*4)/4);scale=Math.min(scale,6);bc.width=Wd*T;bc.height=H*T;bc.style.width=Wd*T*scale+'px';bc.style.height=H*T*scale+'px';}
 function drawBoard(){if(!S.bp)return;const {H,Wd}=S.bp,now=performance.now();bx.fillStyle=G&&G.fever>0?'#2a2410':'#12284c';bx.fillRect(0,0,Wd*T,H*T);
   bx.fillStyle=G&&G.fever>0?'#4a3a14':'#1a3560';for(let r=0;r<=H;r++)for(let c=0;c<=Wd;c++)bx.fillRect(c*T-1,r*T-1,2,2);
@@ -258,8 +258,11 @@ function drawBoard(){if(!S.bp)return;const {H,Wd}=S.bp,now=performance.now();bx.
   if(gh&&!S.custom){const p=gh.p||pieceOf(gh.sel);if(p){const ev=evalPlace(p,gh.r,gh.c),blink=.5+.5*Math.sin(now/90);
     if(ev.ok){bx.fillStyle=`rgba(255,232,120,${.25+.2*blink})`;for(const [a,i] of ev.lines)for(const kk in S.cells){const [r,c]=kk.split(',').map(Number);if((a==='r'?r:c)===i)bx.fillRect(c*T,r*T,T,T);}
       for(const q of ev.joinedPs)for(const k of q.keys){const [r,c]=k.split(',').map(Number);bx.strokeStyle=`rgba(255,255,255,${.5+.5*blink})`;bx.lineWidth=1;bx.strokeRect(c*T+1.5,r*T+1.5,T-3,T-3);}}
-    for(const [r,c] of p.cells){const R0=gh.r+r,C0=gh.c+c;if(R0<0||C0<0||R0>=H||C0>=Wd)continue;bx.globalAlpha=.72;tile(bx,C0*T,R0*T,p.mat,T,R0*9+C0);bx.globalAlpha=1;bx.fillStyle=ev.ok?(gh===S.hint?'rgba(120,200,255,.35)':'rgba(122,208,106,.3)'):'rgba(224,90,72,.5)';bx.fillRect(C0*T,R0*T,T,T);
-      {const j=ev.ok?0:Math.round(Math.sin(now/30));bx.save();bx.setLineDash([3,2]);bx.lineDashOffset=-now/60;bx.strokeStyle=ev.ok?'#efe6d8':'#ff6a5a';bx.lineWidth=1;bx.strokeRect(C0*T+1.5+j,R0*T+1.5,T-3,T-3);bx.restore();}}
+    {const sp=GS,dtg=Math.min(.05,(now-(sp.t||now))/1000);sp.t=now;if(sp.p!==p||Math.abs(sp.r-gh.r)>3||Math.abs(sp.c-gh.c)>3){sp.p=p;sp.r=gh.r;sp.c=gh.c;sp.vr=sp.vc=0;}
+      for(let n=0;n<4;n++){const h=dtg/4;sp.vr+=(-600*(sp.r-gh.r)-49*sp.vr)*h;sp.vc+=(-600*(sp.c-gh.c)-49*sp.vc)*h;sp.r+=sp.vr*h;sp.c+=sp.vc*h;}}
+    const oy=(GS.r-gh.r)*T,ox=(GS.c-gh.c)*T+(GS.sh>now?Math.round(Math.sin((GS.sh-now)/160*Math.PI*4)*1.5):0);
+    for(const [r,c] of p.cells){const R0=gh.r+r,C0=gh.c+c;if(R0<0||C0<0||R0>=H||C0>=Wd)continue;const X=C0*T+ox,Y=R0*T+oy;bx.globalAlpha=.72;tile(bx,X,Y,p.mat,T,R0*9+C0);bx.globalAlpha=1;bx.fillStyle=ev.ok?(gh===S.hint?'rgba(120,200,255,.35)':'rgba(122,208,106,.3)'):'rgba(224,90,72,.5)';bx.fillRect(X,Y,T,T);
+      {bx.save();bx.setLineDash([3,2]);bx.lineDashOffset=-now/60;bx.strokeStyle=ev.ok?'#efe6d8':'#ff6a5a';bx.lineWidth=1;bx.strokeRect(X+1.5,Y+1.5,T-3,T-3);bx.restore();}}
     if(ev.ok&&(ev.tag||gh===S.hint)){const b=bc.getBoundingClientRect(),wb=$('kBoardWrap').getBoundingClientRect(),cs=b.width/Wd;tg.textContent=(gh===S.hint?'💡 ':'')+(ev.tag||'여기')+(ev.score?'  +'+ev.score:'');tg.style.color=ev.big?'#ffd23a':ev.lines.length?'#ffe8a0':'#fff';
       tg.style.left=(b.left-wb.left+(gh.c+p.cells[0][1]+.5)*cs)+'px';tg.style.top=(b.top-wb.top+(gh.r+Math.min(...p.cells.map(q=>q[0])))*cs)+'px';tg.style.display='block';}}}
   // 연출: 줄 빛 쓸기 · 합체 섬광 · 충격파
@@ -298,7 +301,7 @@ function drawTray(){const tr=$('kTray');tr.innerHTML='';const cap=trayCap(),hc=h
     d.addEventListener('pointerdown',ev=>{if(S.done||S.custom)return;ev.preventDefault();drag={from,i,sx:ev.clientX,sy:ev.clientY,moved:false};S.sel={from,i};S.draw=false;d.setPointerCapture(ev.pointerId);syncBtns();
       [...tr.children].forEach(e=>e.classList.remove('on'));d.classList.add('on');window.FX&&FX.grab(d);});
     d.addEventListener('pointermove',ev=>{if(!drag||drag.from!==from||drag.i!==i)return;if(Math.hypot(ev.clientX-drag.sx,ev.clientY-drag.sy)>6)drag.moved=true;if(drag.moved)moveGhost(ev);});
-    d.addEventListener('pointerup',ev=>{if(!drag||drag.from!==from||drag.i!==i)return;const m=drag.moved;drag=null;if(m&&ghost){const g=ghost;ghost=null;if(!place(g.sel,g.r,g.c))drawBoard();}else{ghost=null;drawBoard();}});
+    d.addEventListener('pointerup',ev=>{if(!drag||drag.from!==from||drag.i!==i)return;const m=drag.moved;drag=null;if(m&&ghost){const g=ghost;ghost=null;if(!place(g.sel,g.r,g.c)){drawBoard();window.FX&&FX.deny&&FX.deny(d);}}else{ghost=null;drawBoard();if(m&&window.FX&&FX.release)FX.release(d);}});
     tr.appendChild(d);};
   for(let i=0;i<cap;i++)slot(G.tray[i],'tray',i);for(let i=0;i<hc;i++)slot(G.hold[i],'hold',i);$('kQ').textContent=G.pq.length?'보관 +'+G.pq.length:'';}
 function anchorAt(p,ev){const b=bc.getBoundingClientRect(),cs=b.width/S.bp.Wd,x=(ev.clientX-b.left)/cs,y=(ev.clientY-b.top)/cs,h=Math.max(...p.cells.map(q=>q[0]))+1,w=Math.max(...p.cells.map(q=>q[1]))+1;
@@ -308,7 +311,7 @@ bc.addEventListener('pointermove',ev=>{lastEv=ev;if(S.sel&&!drag&&!S.draw)moveGh
 bc.addEventListener('pointerleave',()=>{if(!drag){ghost=null;drawBoard();}});
 const cellOf=ev=>{const b=bc.getBoundingClientRect(),cs=b.width/S.bp.Wd;return [Math.floor((ev.clientY-b.top)/cs),Math.floor((ev.clientX-b.left)/cs)];};
 bc.addEventListener('pointerdown',ev=>{if(ev.button===2||!S.bp)return;if(S.custom){const [r,c]=cellOf(ev);if(S.custom[r]){const row=[...S.custom[r]];row[c]=row[c]==='#'?'.':'#';S.custom[r]=row.join('');drawBoard();}return;}
-  if(S.draw){const [r,c]=cellOf(ev);paint(r,c);return;}if(S.sel){const p=pieceOf(S.sel);if(!p)return;const a=anchorAt(p,ev),m=magnet(p,a.r,a.c)||[a.r,a.c];ghost=null;place(S.sel,m[0],m[1]);}});
+  if(S.draw){const [r,c]=cellOf(ev);paint(r,c);return;}if(S.sel){const p=pieceOf(S.sel);if(!p)return;const a=anchorAt(p,ev),m=magnet(p,a.r,a.c)||[a.r,a.c];const gh0=ghost;ghost=null;if(!place(S.sel,m[0],m[1])&&gh0){ghost=gh0;GS.sh=performance.now()+160;runFx();}}});
 bc.addEventListener('contextmenu',ev=>{ev.preventDefault();rotSel();});
 function rotSel(){const p=pieceOf(S.sel);if(!p||S.done)return;p.cells=rot(p.cells);snd('rot');drawTray();if(lastEv&&(drag||ghost))moveGhost(lastEv);else drawBoard();}
 addEventListener('pointermove',ev=>{lastEv=ev;if(drag&&drag.moved)moveGhost(ev);});
@@ -463,7 +466,7 @@ function tip2(t){const e=$('kTip');e.textContent=t;e.style.display='block';clear
 function applyLoadout(){GM.rebuildWeapons();let c=G.cur;if(!G.weapons[c])c=G.weapons.findIndex(Boolean);if(c>=0)GM.equip(c);hooks.onAssemble&&hooks.onAssemble();draw();}
 /* ---------- 미리보기 (작업대 무대) ---------- */
 let PV=null;
-function initPV(){const cv=$('kPv');const st=VXB.Stage(cv,{yaws:[-.35,0,.35]});PV={st,last:performance.now()};const loop=()=>{requestAnimationFrame(loop);if(!isOpen()||S.tab!=='make')return;const n=performance.now(),dt=Math.min(.05,(n-PV.last)/1000);PV.last=n;st.yaw=Math.sin(n*.0006)*.5;st.tick(dt);};loop();}
+function initPV(){const cv=$('kPv');const st=VXB.Stage(cv,{yaws:[-.35,0,.35]});PV={st,last:performance.now()};const loop=()=>{requestAnimationFrame(loop);if(!isOpen()||S.tab!=='make')return;const n=performance.now(),dt=Math.min(.05,(n-PV.last)/1000);PV.last=n;st.yaw=Math.sin(n*.0006)*.4+Math.sin(n*.00023)*.12;st.tick(dt);};loop();}
 const PVM={wood:'wood',stone:'stone',iron:'iron',steel:'steel',copper:'copper',mana:'mana',rune:'rune',wtree:'leaf2',alloy:'alloy',oak:'walnut',starw:'onyx',titan:'silver',tung:'onyx',du:'blued',star:'arcane',lava:'lava',mirror:'mirror',seed:'seed',bomb:'dark',gold:'gold',myth:'gemR'};
 function pvBlue(){if(!PV||S.crafted||!S.bp)return;const key=S.e.k+':'+Object.values(S.cells).map(c=>c.mat||'').join(',');if(PV.key===key)return;PV.key=key;const nr=S.bp.H;
   const m={id:'bp',t:Math.min(4,S.bp.g),len:S.bp.Wd/16,kind:'gun',b:P=>{const c=P.c;for(const [kk,cl] of Object.entries(S.cells)){const [r,cc]=kk.split(',').map(Number),D2='BRTL'.includes(cl.sym)?.6:1;

@@ -465,21 +465,23 @@ function Stage(canvas,opt){
     let i=0;for(const a of A)im.setColorAt(i++,a.c);for(const b of B)im.setColorAt(i++,b.c);im.instanceColor.needsUpdate=true;im.frustumCulled=false;
     const ctr=new V3();for(const a of A)ctr.add(a.p);ctr.multiplyScalar(1/Math.max(1,A.length));let x0=1e9,x1=-1e9;for(const b of B){x0=Math.min(x0,b.p.x);x1=Math.max(x1,b.p.x);}
     const rad=m2.len*.5;for(const a of A){a.v=a.p.clone().sub(ctr).normalize().multiplyScalar(.6+rr()*1.4);a.v.y+=.4+rr()*.6;}
-    for(const b of B){const d=new V3(rr()-.5,rr()-.5,rr()-.5).normalize().multiplyScalar(rad*(1+rr()));b.st=ctr.clone().add(d);b.d=.3+(b.p.x-x0)/Math.max(.01,x1-x0)*.55+rr()*.08;}
-    o1.root.visible=false;fxG.add(im);const mk=(tex)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:new THREE.Color(TIER[m2.t].c),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0}));s.position.copy(ctr);fxG.add(s);return s;};
-    st.camA=st.ext;st.ext=fitExt(o2,st.aspect,st.yaws);st.camB=st.ext;st.camK=0;st.fx={t:0,A,B,im,o1,o2,m2,fl:mk(gtex),rg:mk(ringtex),rad,done:false};};
+    for(const b of B){const d=new V3(rr()-.5,rr()-.5,rr()-.5).normalize().multiplyScalar(rad*(1+rr()));b.st=ctr.clone().add(d);b.d=.48+(b.p.x-x0)/Math.max(.01,x1-x0)*.55+rr()*.08;}
+    o1.root.visible=false;fxG.add(im);const mk=(tex)=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,color:new THREE.Color(TIER[m2.t].c),transparent:true,depthWrite:false,opacity:0}));s.position.copy(ctr);fxG.add(s);return s;};
+    st.camA=st.ext;st.ext=fitExt(o2,st.aspect,st.yaws);st.camB=st.ext;st.camK=0;st.fx={t:0,A,B,im,o1,o2,m2,fl:mk(gtex),rg:mk(ringtex),rad,done:false,cx:ctr.clone()};};
   st.reveal=f=>{f.done=true;drop(f.o1);f.o2.root.visible=true;st.o=f.o2;st.m=f.m2;S.background=BG[f.m2.t];f.im.visible=false;st.onReveal&&st.onReveal(f.m2);};
   st.endFx=()=>{const f=st.fx;if(!f)return;if(!f.done){f.done=true;drop(f.o1);f.o2.root.visible=true;st.o=f.o2;st.m=f.m2;S.background=BG[f.m2.t];}
     for(const s of [f.im,f.fl,f.rg]){fxG.remove(s);s.material.dispose();}st.fx=null;st.camK=1;};
   const M4=new THREE.Matrix4(),Q=new THREE.Quaternion(),SV=new V3(),PV=new V3();
   st.tick=dt=>{st.time+=dt;fxG.rotation.y=st.yaw;if(st.o){st.o.root.rotation.y=st.yaw;animate(st.o,st.time);}
     const f=st.fx;if(f){f.t+=dt;const t=f.t;let i=0;f.o2.root.rotation.y=st.yaw;
-      for(const a of f.A){const k=Math.min(t,.6),s=t<.6?a.s*(1-t/.6):0;PV.copy(a.p).addScaledVector(a.v,k);PV.y-=.8*k*k;M4.compose(PV,Q,SV.setScalar(s));f.im.setMatrixAt(i++,M4);}
-      for(const b of f.B){const u=clamp((t-b.d)/.4,0,1),e=1-Math.pow(1-u,3),s=u<=0?0:b.s*(u<1?Math.min(1.25,e*1.4):1);PV.copy(b.st).lerp(b.p,e);M4.compose(PV,Q,SV.setScalar(s));f.im.setMatrixAt(i++,M4);}
+      const ta=t-.18,wob=t<.18?Math.sin(t/.18*Math.PI*4)*.035:0,sq=t<.18?1-.06*Math.sin(t/.18*Math.PI):1;
+      for(const a of f.A){if(ta<0){PV.copy(a.p);const dx=PV.x-f.cx.x,dy=PV.y-f.cx.y;PV.x=f.cx.x+dx*Math.cos(wob)-dy*Math.sin(wob);PV.y=f.cx.y+(dx*Math.sin(wob)+dy*Math.cos(wob))*sq;M4.compose(PV,Q,SV.setScalar(a.s));f.im.setMatrixAt(i++,M4);continue;}
+        const k=Math.min(ta,.6),s=ta<.6?a.s*(1-ta/.6):0;PV.copy(a.p).addScaledVector(a.v,k);PV.y-=.8*k*k;M4.compose(PV,Q,SV.setScalar(s));f.im.setMatrixAt(i++,M4);}
+      for(const b of f.B){const u=clamp((t-b.d)/.4,0,1),e=1-Math.pow(1-u,4),s=u<=0?0:b.s*(u<1?Math.min(1.25,e*1.4):1);PV.copy(b.st).lerp(b.p,e);M4.compose(PV,Q,SV.setScalar(s));f.im.setMatrixAt(i++,M4);}
       f.im.instanceMatrix.needsUpdate=true;
-      const ch=clamp(t/.12,0,1)*(1-clamp((t-.12)/.3,0,1));f.fl.material.opacity=Math.max(ch*.8,t>1.3?Math.max(0,1-(t-1.3)/.5):0);f.fl.scale.setScalar(t>1.3?f.rad*(1.5+(t-1.3)*3):f.rad*1.2*ch+.01);
-      if(t>1.3){f.rg.material.opacity=Math.max(0,1-(t-1.3)/.6);f.rg.scale.setScalar(f.rad*(.8+(t-1.3)*5));}
-      if(!f.done&&t>=1.3)st.reveal(f);if(t>2)st.endFx();}
+      f.fl.material.opacity=0;
+      if(t>1.48){f.rg.material.opacity=.5*Math.max(0,1-(t-1.48)/.5);f.rg.scale.setScalar(f.rad*(.8+(t-1.48)*4));}
+      if(!f.done&&t>=1.48)st.reveal(f);if(t>2.18)st.endFx();}
     if(st.camK<1){st.camK=Math.min(1,st.camK+dt/1.1);const k=st.camK,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;st.setCam(lerpExt(st.camA,st.camB,e));}else if(st.camB)st.setCam(st.camB);
     R.render(S,C);};
   return st;}
