@@ -227,6 +227,9 @@ function update(dt){G.time+=dt;
   else if(G.phase==='raid'){GM.updRaid(dt);}
   else if(G.phase==='settle'){G.timer-=dt;if(G.timer<=0){if(G.wave>=20&&G.stats.bossKills>0){gameOver(true);return;}G.wave++;window.FORT&&FORT.onWave(G.wave);GM.beginBuild();banner(G.wave+'웨이브 준비 — 45초','#ffc040');}}
   if(G.core.hp<=0&&G.phase!=='over'){gameOver(false);return;}
+  // 성 안 / 성 밖 (성벽 위는 성 안으로 침)
+  {const ins=window.FORT&&FORT.inside?FORT.inside(pl.p.x,pl.p.z,.3):null,o=pl.p.y<1.5&&(ins===null?Math.hypot(pl.p.x,pl.p.z)>14:!ins);
+    if(o!==pl.out){pl.out=o;document.body.classList.toggle('outside',o);if(G.phase==='raid'||G.phase==='build')toast(o?'성 밖 — 근접 적이 보면 돌격해요 (최대 3마리)':'성 안 — 성벽 뒤에선 피해 절반을 성벽이 받아요');}}
   // 플레이어
   const bo=Bench.isOpen(),f=[-Math.sin(pl.yaw),-Math.cos(pl.yaw)],r=[Math.cos(pl.yaw),-Math.sin(pl.yaw)],K=GM.keys;
   let ix=bo?0:clamp((K.KeyD?1:0)-(K.KeyA?1:0)+stick.x,-1,1),iz=bo?0:clamp((K.KeyW?1:0)-(K.KeyS?1:0)-stick.y,-1,1);if(pl.down>0){ix=iz=0;}
@@ -236,7 +239,7 @@ function update(dt){G.time+=dt;
   if((K.Space||GM.jumpQ)&&pl.gr&&!bo)pl.vy=5.2;GM.jumpQ=false;pl.vy-=16*dt;GM.moveP(pl.vel.x*dt,pl.vy*dt,pl.vel.z*dt);{const nd=GM.doorNear();if(nd&&!doorWas)toast((GM.DOOR.open?'문 닫기':'문 열기')+(TOUCH?' — 오른쪽 빛나는 버튼':' — E'));doorWas=nd;}
   if(GM.freeLook&&inGame()&&!TOUCH){const ee=GM.mx/innerWidth;if(ee<.05)pl.yaw+=dt*1.6;else if(ee>.95)pl.yaw-=dt*1.6;}
   pl.bob+=pl.gr?Math.hypot(pl.vel.x,pl.vel.z)*dt*1.8:0;pl.bloom=Math.max(0,pl.bloom-dt*(GM.mL?.04:.12));pl.ads=ads&&!run?Math.min(1,pl.ads+dt*7):Math.max(0,pl.ads-dt*8);
-  pl.hurtT+=dt;if(pl.hurtT>4&&pl.down<=0)pl.hp=Math.min(pl.max,pl.hp+8*dt);pl.mana=Math.min(pl.manaMax,pl.mana+22*dt);
+  pl.hurtT+=dt;if(pl.hurtT>7&&pl.down<=0)pl.hp=Math.min(pl.max,pl.hp+Math.min(12,2+(pl.hurtT-7)*3)*dt);pl.mana=Math.min(pl.manaMax,pl.mana+22*dt);
   if(pl.down>0){pl.down-=dt;if(pl.down<=0){pl.hp=pl.max;{const s=window.FORT?FORT.spawn():[0,0,2.6];pl.p.set(s[0],s[1],s[2]);}pl.vy=0;}}
   const w=G.weapons[G.cur];if(pl.reload>0){pl.reload-=dt;if(pl.reload<=0&&w&&w.kind==='gun')w.ammo=w.base.mag;}GM.tickWeapon(dt);
   let trig=GM.mL&&inGame()&&!run&&pl.down<=0&&!BUILD.on;GM.autoT=null;
