@@ -71,7 +71,7 @@ const css=document.createElement('style');css.textContent=`
 @media (max-width:600px){#bench{overflow:auto}.kw.asm #kLeft{display:none}#kTop{flex-wrap:wrap;gap:6px}#kTop h1{white-space:nowrap;font-size:15px}.ktab{white-space:nowrap;padding:3px 8px}#kTimer{order:5;width:100%;text-align:center}#kXp{display:none}#kClose{min-height:30px}#bench .kw{display:block;height:auto}#kLeft{max-height:30vh}#kMid{min-height:70vh}#kBoardWrap{min-height:40vh}#kRight{border:0;border-top:2px solid var(--k3)}#kAsm{display:block}}
 `;document.head.appendChild(css);
 root.innerHTML=`<div class="kw" id="kW">
-<div id="kTop"><h1>작업대</h1><button class="ktab on" data-t="make">도면 제작</button><button class="ktab" data-t="asm">무기 조립</button><span id="kTimer"></span><span id="kXp"></span><button id="kClose" class="kb">닫기 (Tab)</button></div>
+<div id="kTop"><h1>작업대</h1><button class="ktab on" data-t="make">도면 제작</button><button class="ktab" data-t="asm">무기 조립</button><span id="kTimer"></span><span id="kXp"></span><button id="kClose" class="kb">닫기<span class="only-pc"> (Tab)</span></button></div>
 <div id="kLeft"><h3>도면</h3><div id="kBps"></div><h3>재료 <small style="color:var(--km);font-size:10.5px">눌러서 뽑기·그리기 색 고르기</small></h3><div class="kinv" id="kInv"></div></div>
 <div id="kMid"><div id="kHead"></div><div id="kMeter"><span class="cb"></span><div class="bar"><i></i></div><span class="fv">FEVER ×2 · 무료 황금 뽑기</span></div>
  <div id="kBoardWrap"><canvas id="kBoard"></canvas><div id="kTag"></div><div id="kCap"></div><div id="kDone"></div><div id="kTip"></div></div>
