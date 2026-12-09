@@ -10,8 +10,12 @@ const PAL={stone:['#57514b','#6a635b','#7e756b','#93897d'],mortar:['#35312d','#4
  bomb:['#2a2a2e','#3e3e44','#5a5a62','#e04a30'],core:['#2a86c0','#40a4dc','#68c4f0','#a8e4fc'],tbase:['#3a3a40','#4a4a52','#5c5c66','#72727c'],
  grass:['#2c3519','#36421e','#414f23','#4d5c29'],dirt:['#463627','#55422f','#655038','#755e42'],leaf:['#25361d','#2f4424','#3a532b','#466333'],bark:['#33231a','#422e21','#523a29','#614532'],
  rock:['#4a4642','#5a5550','#6c665f','#7e776f'],lamp:['#ffb050','#ffc068','#ffd088','#ffe4b0'],grassA:['#463619','#58441c','#6c5420','#806428'],moss:['#2a3818','#36481e','#445a24','#56702c'],petal:['#d04a5a','#e8c048','#ece4d4','#9a6ad0'],leafA:['#5a2410','#80381a','#a85420','#d07a2a'],leafB:['#2e4a1e','#3c5e24','#4c742c','#628c36'],pine:['#1c2e22','#243a2a','#2e4a32','#3a5c3c'],cliff:['#3a302c','#4a3e36','#5a4c40','#6a5a4c'],cloud:['#2a2440','#3e3354','#6a4660','#b0646a'],banner:['#4a1216','#5e1a1e','#742426','#8a2e2e']};
+/* 재료 개편: 무기·방어시설 재료도 월드 블록으로 (해질녘 톤으로 살짝 낮춤) */
+Object.assign(PAL,{copper:['#5a3e12','#74521a','#8e6a26','#b08a3a'],titan:['#3a4652','#4c5c6c','#627688','#8aa0b4'],tung:['#18191c','#222428','#30333a','#4a4e58'],du:['#141810','#20261a','#323c24','#7a9a44'],
+ alloy:['#2a2440','#3e3460','#5a4c88','#8ab8d8'],oak:['#36200f','#4a2e16','#5e3c1e','#76502a'],starw:['#141230','#201e48','#34326a','#c8bc78'],wtree:['#1a3e16','#265e20','#3a842e','#8ec85a'],
+ mana:['#2a1650','#3e2272','#5a36a0','#9a78e0'],rune:['#0e3a40','#16525a','#22707a','#5ac0c8'],star:['#120a2a','#26185a','#4e3aa8','#e8dca0']});
 const MATS=Object.keys(PAL),MI={};MATS.forEach((m,i)=>MI[m]=i);
-const EMI={lava:2.1,core:1.9,lamp:2.4,cloud:1.05};
+const EMI={lava:2.1,core:1.9,lamp:2.4,cloud:1.05,mana:1.25,rune:1.25,star:1.4,du:1.1};
 const lin=v=>v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);
 const ALB=MATS.map(m=>PAL[m].map(h=>{const n=parseInt(h.slice(1),16);return [n>>16&255,n>>8&255,n&255].map(v=>lin(v/255));}));
 /* ---------- 빛: 해질녘 해 + 하늘 + 땅 + 등불 (색에 구움) ---------- */
@@ -24,12 +28,12 @@ const CS=.5,SUB=6,F=CS/SUB,NX=56,NY=24,NZ=56,GX=NX*SUB,GY=NY*SUB,GZ=NZ*SUB,OX=GX
 const VOX=new Uint8Array(GX*GY*GZ),I=(x,y,z)=>(y*GZ+z)*GX+x,inG=(x,y,z)=>x>=0&&y>=0&&z>=0&&x<GX&&y<GY&&z<GZ;
 const raw=(x,y,z)=>inG(x,y,z)?VOX[I(x,y,z)]:(y<0?1:0),solid=(x,y,z)=>raw(x,y,z)!==0;
 const NC=NX*NY*NZ,ci=(x,y,z)=>(y*NZ+z)*NX+x,inC=(x,y,z)=>x>=0&&y>=0&&z>=0&&x<NX&&y<NY&&z<NZ;
-const CMATS=['','wood','stone','iron','steel','lava','mirror','seed','bomb','core','tbase'],CMI={};CMATS.forEach((m,i)=>CMI[m]=i);
+const CMATS=['','wood','stone','iron','steel','lava','mirror','seed','bomb','core','tbase','copper','titan','tung','du','alloy','oak','starw','wtree','mana','rune','star'],CMI={};CMATS.forEach((m,i)=>CMI[m]=i);
 const CMAT=new Uint8Array(NC),CHP=new Float32Array(NC),CMAX=new Float32Array(NC),CFL=new Uint16Array(NC),CDIR=new Uint8Array(NC),CSID=new Int16Array(NC),CSUP=new Uint8Array(NC),CCHIP=new Uint8Array(NC);
 const FL={stair:1,trap:2,thorn:4,regen:8,guard:16,cheap:32,feStone:64,burn:128,magma:256,living:512,high:1024,fort:8192,anchor:16384};// fort = 기지 도면 칸(철거 불가), anchor = 받침 출발점(지은 직후 안 무너지게)
 // 요새 칸 틀: 칸 인덱스 → {v:Uint8Array(216) 복셀값(sy·sz·sx 순), solid}. solid=false 는 장식 칸(CMAT 0, 적은 통과)
 const CVOX=new Map();
-const SMAX={wood:3,stone:4,iron:6,steel:7,lava:3,mirror:3,seed:3,bomb:2,core:9,tbase:4};
+const SMAX={copper:5,titan:8,tung:8,du:8,alloy:8,oak:4,starw:4,wtree:5,mana:3,rune:3,star:4,wood:3,stone:4,iron:6,steel:7,lava:3,mirror:3,seed:3,bomb:2,core:9,tbase:4};
 const cellSolid=(x,y,z)=>inC(x,y,z)&&CMAT[ci(x,y,z)]!==0;
 const blocksNav=i=>CMAT[i]&&!(CFL[i]&FL.trap);
 /* 월드 좌표 ↔ 칸 */
@@ -43,11 +47,14 @@ function stamp(x,y,z){const i=ci(x,y,z),tp=CVOX.get(i);if(tp&&(tp.solid?CMAT[i]&
   for(let sy=0;sy<SUB;sy++)for(let sz=0;sz<SUB;sz++)for(let sx=0;sx<SUB;sx++){const gx=x0+sx,gy=y0+sy,gz=z0+sz,vi=I(gx,gy,gz);if(!m){VOX[vi]=0;continue;}
     const onF=(e[0]&&sx===5)||(e[1]&&sx===0)||(e[2]&&sy===5)||(e[3]&&sy===0)||(e[4]&&sz===5)||(e[5]&&sz===0);
     if(fl&FL.stair){const a=d===0?sz:d===1?sx:d===2?5-sz:5-sx;if(sy>=3&&a<3){VOX[vi]=0;continue;}}
-    if(fl&FL.trap){const spike=(sx%2===1&&sz%2===1);if(sy>(spike?3:0)){VOX[vi]=0;continue;}VOX[vi]=spike&&sy>0?MI.iron*4+3+1:MI.iron*4+(((sx+sz)&1)?1:0)+1;continue;}
+    if(fl&FL.trap){const tm=d===2?'leaf':d===3?'bomb':'iron',spike=d===1?(sx===sz||sx===5-sz):d===3?(sx>0&&sx<5&&sz>1&&sz<4):(sx%2===1&&sz%2===1),hh=d===3?2:d===1?1:3;if(sy>(spike?hh:0)){VOX[vi]=0;continue;}VOX[vi]=spike&&sy>0?MI[tm]*4+3+1:MI[tm]*4+(((sx+sz)&1)?1:0)+1;continue;}
     if(chip&&onF&&hb(gx,gy,gz)<chip*.22){VOX[vi]=0;continue;}
     let mm=m,t=1;
     if(m==='stone'){const course=Math.floor(gy/3),along=gx+gz,off=(course&1)*4,bx=(along+off)%8,mor=gy%3===2||bx===7;if(mor){if(onF){VOX[vi]=0;continue;}mm='mortar';t=1;}else{const h=hb(Math.floor((along+off)/8),course,7);t=h>.86?2:h<.12?0:1;if(e[2]&&sy===5)t=Math.min(3,t+1);if(e[2]&&sy===5&&hb(gx>>1,gz>>1,11)<.28){mm='moss';t=hb(gx,gz,12)>.5?2:1;}else if(y===0&&onF&&sy===0&&hb(gx,gy,gz+3)<.45){mm='moss';t=1;}else if(y===0&&onF&&sy<=2)t=Math.max(0,t-1);}}
     else if(m==='wood'){const along=gx+gz,board=Math.floor(along/3);mm='plank';t=(along%3===0&&onF)?0:hb(board,Math.floor(gy/18),3)>.6?2:1;if(gy%12===0&&onF)t=0;if(e[2]&&sy===5)t=2;}
+    else if(m==='titan'||m==='tung'||m==='du'||m==='alloy'||m==='copper'){t=onF&&(sx===0||sx===5||sz===0||sz===5)&&(sy===0||sy===5)?3:(hb(x,y,z)>.55?2:1);if((m==='du'||m==='alloy')&&onF&&(gx+gz+gy*2)%7===0)t=3;}
+    else if(m==='oak'||m==='starw'||m==='wtree'){const along=gx+gz;t=(along%2===0&&onF)?0:hb(Math.floor(along/2),gy>>2,5)>.6?2:1;if(m!=='oak'&&onF&&hb(gx,gy,gz)>.9)t=3;}
+    else if(m==='mana'||m==='rune'||m==='star'){t=onF&&hb(gx,gy,gz)>.75?3:(sx+sy+sz)%3===0?2:1;}
     else if(m==='iron'||m==='steel'){const q=(v=>v===1||v===4),eg=(v=>v===0||v===5),nq=(q(sx)+q(sy)+q(sz)),ne=(eg(sx)+eg(sy)+eg(sz));t=onF&&nq>=2&&ne>=1?3:onF&&ne>=2?0:(hb(x,y,z)>.6?2:1);if(m==='steel'&&t===1&&(gx+gy+gz)%5===0)t=2;}
     else if(m==='lava'){const h=hb(gx>>1,gy>>1,gz>>1);if(h>.55){mm='crust';t=h>.85?2:1;}else t=h<.2?3:2;}
     else if(m==='mirror'){t=(sx===0||sx===5||sy===0||sy===5||sz===0||sz===5)&&onF&&(sx+sy+sz)%3===0?0:((gx+gy)%7===0?3:2);}
