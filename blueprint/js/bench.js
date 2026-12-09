@@ -304,9 +304,10 @@ setInterval(()=>{if(!isOpen()||S.tab!=='make'||S.done||S.hint||drag||ghost)retur
 const pct=v=>Math.round(v*100)+'%';
 function partStats(bp,mul){const p=bp.part;if(!p)return [];
   if(p.a){const a=p.a,f=v=>Math.round(v*10)/10;// 화기 4파츠 (설계 수치 × 등급·퍼즐 배율)
-    const r=p.slot==='body'?[['반동',`${a.rec} → <b>${f(a.rec/mul)}</b>`],['열 용량',`${a.cap} → <b>${Math.round(a.cap*mul)}</b>`],['냉각','초당 '+a.cool],['손',p.st.hand===1?'한 손':'두 손']]
-     :p.slot==='muzzle'?[['피해',`${a.dmg} → <b>${f(a.dmg*mul)}</b>${a.pel>1?' ×'+a.pel+'발':''}`],['치명','×'+a.crit],['발당 열',a.heat]]
-     :p.slot==='ammo'?[['장탄',`${a.mag} → <b>${Math.round(a.mag*mul)}</b>발`],['초당',a.rps+'발'],['재장전',a.rl+'초']]
+    const ac=(D.ACT||{})[p.id],ar=ac?[['작동',ac.n],['연사','초당 '+ac.rps+'발'],['장탄',ac.mag+'발'],['장전',ac.shell?'한 발씩 '+ac.shell+'초':ac.rl+'초']]:[];
+    const r=p.slot==='body'?[...ar,['반동',`${a.rec} → <b>${f(a.rec/mul)}</b>`],['열 용량',`${a.cap} → <b>${Math.round(a.cap*mul)}</b>`],['냉각','초당 '+a.cool],['손',p.st.hand===1?'한 손':'두 손']]
+     :p.slot==='muzzle'?[...ar,['피해',`${a.dmg} → <b>${f(a.dmg*mul)}</b>${a.pel>1?' ×'+a.pel+'발':''}`],['치명','×'+a.crit],['발당 열',a.heat]]
+     :p.slot==='ammo'?[['탄 종류','장탄·연사·장전은 몸통과 총열의 작동 방식이 정해요']]
      :[['퍼짐',`허리 ${f(a.hip/mul)}° · 조준 ${f(a.ads/mul)}°`],['사거리',`${a.rng} → <b>${Math.round(a.rng*mul)}m</b>`],['조준',a.adsT+'초']];
     return r.concat([['특징',p.f]]);}
   if(p.sp)return [['효과',p.f],['효과 배율','<b>×'+mul.toFixed(2)+'</b>']];
@@ -321,7 +322,7 @@ function reqSum(){if(!S.bp)return '없음';const g={};for(const cl of Object.val
 function drawSide(){const k=calc(),bp=S.bp,gr=D.GRADE[bp.g]||D.GRADE[1],st=S.e.stage,stg={blank:'빈 도면 · 무제한',part:'미완 · 1회',done:'완성 · 1회',myth:'신화 미완 · 보관함'}[st];
   $('kName').innerHTML=`<span style="color:${gr.c}">${gr.n}</span> ${bp.n} <small style="color:var(--km)">${slotName(bp)}</small>`;
   const mul=gr.mul*k.mult,rows=[['도면',stg],['칸',`조각 ${k.K+k.P+k.My} · 그림 ${k.D} · 빈 ${k.E} / ${k.N}`],['특수 칸',reqSum()],['등급 배율','×'+gr.mul],['퍼즐 배율',`<b style="font-size:14px">×${k.mult.toFixed(2)}</b>`],['별',k.full?'★'.repeat(k.stars)+'☆'.repeat(3-k.stars):`☆☆☆ (조각 ${pct(k.ratio)} / 80%)`],['점수',`${S.score} → 경험치 ${Math.floor(S.score/100)}`]];
-  if(bp.kind==='part')rows.push(...partStats(bp,mul));else{const hp=Object.values(S.cells).filter(v=>v.mat).reduce((a,v)=>a+(M[v.mat].hp||30),0);if(bp.d)rows.push(['하는 일',bp.d]);rows.push(['칸 HP 합',`${hp} × ${k.mult.toFixed(2)} = <b>${Math.round(hp*k.mult)}</b>`],['설치','제작 후 도장 — 놓을 때마다 재료만']);}
+  if(bp.kind==='part'){rows.push(...partStats(bp,mul));const px=D.PX&&D.PX[bp.id];if(px)rows.push(['장점','<span style="color:#8fe08a">▲ '+px.up+'</span>'],['단점','<span style="color:#f08a7a">▼ '+px.dn+'</span>']);}else{const hp=Object.values(S.cells).filter(v=>v.mat).reduce((a,v)=>a+(M[v.mat].hp||30),0);if(bp.d)rows.push(['하는 일',bp.d]);rows.push(['칸 HP 합',`${hp} × ${k.mult.toFixed(2)} = <b>${Math.round(hp*k.mult)}</b>`],['설치','제작 후 도장 — 놓을 때마다 재료만']);}
   if(S.hinted)rows.push(['힌트','사용함 — ★3 불가']);$('kStat').innerHTML=rows.map(([a,b])=>`<span>${a}</span><span>${b}</span>`).join('');
   const tr=traitsNow();$('kTraits').innerHTML=Object.keys(tr).length?Object.entries(tr).map(([m,lv])=>`<div class="ktr" style="--tc:${M[m].p[2]}">${M[m].n} · <b>${D.TRAIT[m].n} Lv${lv}</b> — ${D.TRAIT[m].d}</div>`).join(''):'<div class="ktr">같은 색 조각을 붙이면 합체 특성이 생겨요</div>';
   const b=$('bCraft');b.disabled=S.custom?false:(!k.full||S.crafted);b.textContent=S.custom?'모양 저장':S.crafted?'제작 완료!':k.full?`제작하기 ★${k.stars} ×${k.mult.toFixed(2)}`:`${k.E}칸 더 채우면 제작`;}
@@ -391,7 +392,10 @@ function drawAsm(){const box=$('kAsm'),eq=equipped(),inv=G.parts.filter(p=>!eq.h
   box.querySelectorAll('.ksk button').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const i=+b.dataset.w,j=+b.dataset.s;S.asel=i;const l=G.loadout[i];if(!l||!l[j]){drawAsm();return;}
     if(j===0&&G.loadout.filter(x=>x&&x[0]).length<=1){snd('no');tip2('마지막 몸통은 못 빼요 — 무기가 하나는 있어야 해요');return;}l[j]=null;if(!l.some(Boolean))G.loadout[i]=null;applyLoadout();snd('undo');});
   box.querySelectorAll('.kpart').forEach(b=>b.onclick=()=>{S.psel=S.psel===b.dataset.u?null:b.dataset.u;drawAsm();});
-  if(sel){$('kEq').onclick=()=>{const l=G.loadout[S.asel]=G.loadout[S.asel]||[null,null,null,null];l[SI[D.PI[sel.id].slot]]=sel.uid;S.psel=null;applyLoadout();snd('merge');tip('asm','몸통 · 총열 · 탄창을 세트대로 맞추면 Q 궁극기가 열려요.');};
+  if(sel){$('kEq').onclick=()=>{const l=G.loadout[S.asel]=G.loadout[S.asel]||[null,null,null,null],sd=D.PI[sel.id],CP=D.COMPAT||{},nm=id=>D.PI[id].n;
+    if(sd.slot==='muzzle'&&l[0]){const bd=GM.partBy(l[0]);if(bd&&CP[bd.id]&&!CP[bd.id].includes(sel.id)){snd('no');tip2(nm(bd.id)+'에는 '+nm(sel.id)+'을(를) 못 달아요 — '+CP[bd.id].map(nm).join('·')+'만');return;}}
+    if(sd.slot==='body'&&l[1]&&CP[sel.id]){const mz=GM.partBy(l[1]);if(mz&&!CP[sel.id].includes(mz.id)){l[1]=null;tip2(nm(mz.id)+'은(는) '+nm(sel.id)+'에 안 맞아서 뺐어요');}}
+    l[SI[D.PI[sel.id].slot]]=sel.uid;S.psel=null;applyLoadout();snd('merge');tip('asm','몸통 · 총열 · 탄창을 세트대로 맞추면 Q 궁극기가 열려요.');};
     $('kDis').onclick=()=>{const back={};for(const m in sel.cost){const n=Math.floor(sel.cost[m]/2);if(n>0){G.inv[m]=(G.inv[m]||0)+n;back[m]=n;}}G.parts=G.parts.filter(p=>p!==sel);S.psel=null;snd('undo');tip2('분해: '+(Object.entries(back).map(([m,n])=>M[m].n+' '+n).join(', ')||'돌려받을 재료 없음'));draw();};}}
 function tip2(t){const e=$('kTip');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2600);if(S.tab==='asm'){$('kAsm').prepend(Object.assign(document.createElement('div'),{className:'ktr',textContent:t}));}}
 function applyLoadout(){GM.rebuildWeapons();let c=G.cur;if(!G.weapons[c])c=G.weapons.findIndex(Boolean);if(c>=0)GM.equip(c);hooks.onAssemble&&hooks.onAssemble();draw();}
