@@ -95,13 +95,41 @@ function cellBox(g,rr,cc,bg,bd){const [x,y]=g.at(rr,cc),o=mk('');o.style.cssText
 function grab(d){an(d,[{transform:'none',boxShadow:'0 0 0 rgba(0,0,0,0)'},{transform:'translateY(-4px) rotate(2deg) scale(1.06)',boxShadow:'0 4px 0 rgba(0,0,0,.45)'}],{duration:100,easing:ESTD});}
 function release(d){if(!d||!d.isConnected)return;d.getAnimations().forEach(a=>a.cancel());an(d,[{transform:'translateY(-4px) rotate(2deg) scale(1.06)',boxShadow:'0 4px 0 rgba(0,0,0,.45)'},{transform:'translateY(1px)',boxShadow:'0 0 0 rgba(0,0,0,0)',offset:.55},{transform:'none',boxShadow:'0 0 0 rgba(0,0,0,0)'}],{duration:300,easing:ESTD,fill:'none'});}
 function deny(d){if(!d||!d.isConnected)return;d.getAnimations().forEach(a=>a.cancel());an(d,[{transform:'none'},{transform:'translateX(4px)'},{transform:'translateX(-4px)'},{transform:'translateX(4px)'},{transform:'translateX(-4px)'},{transform:'none'}],{duration:160,easing:'linear',fill:'none'});}
-function drop(abs,mat,lines,combo,mine){const g=geo();if(!g)return;const p=MC(mat);
-  abs.forEach(([rr,cc],i)=>{const o=cellBox(g,rr,cc,p[1],p[0]);an(o,[{transform:'scale(1.12) translateY(-4px)',easing:EDEC},{transform:'none',offset:.36},{transform:'translateY(1px)',offset:.62},{transform:'none'}],{duration:250,delay:i*20,easing:'linear'}).then(()=>an(o,[{opacity:1},{opacity:0}],{duration:120})).then(()=>o.remove());});
-  setTimeout(()=>{const xs=abs.map(q=>q[1]),ys=abs.map(q=>q[0]);const [x,y]=g.at((Math.min(...ys)+Math.max(...ys))/2+.5,(Math.min(...xs)+Math.max(...xs))/2+.5);
-    burst(x,y+g.cs*.4,[p[0],p[1],'#2a1e32'],8,g.cs*.9,Math.max(4,g.cs*.12));an(g.bc,[{transform:'none'},{transform:'translateY(3px)'},{transform:'none'}],{duration:140,fill:'none'});},(abs.length*20+90)*SPD);
-  (lines||[]).forEach(([ax,i],j)=>setTimeout(()=>lineFx(ax,i),(abs.length*20+140+j*200)*SPD));
+/* 타격감 (테트리스 하드드롭ㆍ애니팡 연쇄 팡): 조각은 0.8칸 위에서 떨어져 눌렸다 펴지고, 닿는 순간 판이 칸 수만큼 덜컹 + 바닥 먼지 + 쿵 소리.
+   줄이 차면 60ms 멈춘 듯 판이 하얗게 번쩍 → 칸이 차례로 부풀어 터지며 조각이 튐(소리는 칸마다 반음씩 올라감) → 콤보 수를 판 가운데 크게. 폰은 진동 */
+const VIB=a=>{try{if(!RM&&navigator.vibrate)navigator.vibrate(a);}catch(e){}};
+const SND=(k,a)=>{try{window.Bench&&Bench.snd&&Bench.snd(k,a);}catch(e){}};
+const CC=[[12,'#ff5470'],[8,'#ffd23a'],[5,'#b77cff'],[3,'#4aa3ff'],[0,'#e8e8e8']];
+function jolt(el,p,ms){if(RM||!el)return;const q=()=>(R()-.5)*p;an(el,[{transform:'none'},{transform:`translate(${q()}px,${p}px)`,offset:.12},{transform:`translate(${q()}px,${-p*.55}px)`,offset:.35},{transform:`translate(${q()*.5}px,${p*.3}px)`,offset:.6},{transform:`translate(0,${-p*.1}px)`,offset:.8},{transform:'none'}],{duration:ms,easing:'linear',fill:'none'});}
+function big(g,t,col,fs,yk){const d=mk('fxfl');d.textContent=t;d.style.left=(g.r.left+g.r.width/2)+'px';d.style.top=(g.r.top+g.r.height*(yk||.45))+'px';d.style.fontSize=Math.round(fs)+'px';d.style.color=col;d.style.textShadow='3px 3px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000';
+  an(d,[{transform:`translate(-50%,-50%) scale(2.6) rotate(${(R()-.5)*16}deg)`,opacity:0},{transform:'translate(-50%,-50%) scale(.88)',opacity:1,offset:.22},{transform:'translate(-50%,-50%) scale(1.08)',offset:.36},{transform:'translate(-50%,-50%) scale(1)',opacity:1,offset:.75},{transform:'translate(-50%,-95%) scale(1)',opacity:0}],{duration:950,easing:'linear'}).then(()=>d.remove());}
+function dust(x,y,cs){const sz=Math.max(4,cs*.16);for(const s of [-1,1]){const d=mk('');d.style.cssText=`left:${x}px;top:${y-sz}px;width:${sz}px;height:${sz}px;background:#b8b0a4`;
+  an(d,[{transform:'translate(-50%,0) scale(1)',opacity:.85},{transform:`translate(${s*cs*.6-sz/2}px,${-cs*.28}px) scale(.35)`,opacity:0}],{duration:320,easing:EDEC}).then(()=>d.remove());}}
+function popCell(g,r,c,n,few){const cl=g.S.cells[r+','+c],p=MC(cl&&cl.mat),[x,y]=g.at(r+.5,c+.5),o=cellBox(g,r,c,'#fff',p[0]);
+  an(o,[{transform:'scale(1)',opacity:1},{transform:'scale(1.38)',opacity:.95,offset:.4},{transform:'scale(.15)',opacity:0}],{duration:250,easing:EDEC}).then(()=>o.remove());
+  burst(x,y,[p[0],p[1],p[2]||p[1],'#fff'],few?3:6,g.cs*1.3,Math.max(4,g.cs*.16));SND('pop',n);}
+function comboFx(g,c){const col=CC.find(q=>c>=q[0])[1];big(g,'콤보 '+c,col,Math.min(58,26+c*3),.6);SND('combo',c);}
+function clearFx(g,lines,combo){const L=lines.length,mid=g.bc.closest('#kMid')||g.bc;
+  an(g.bc,[{filter:'brightness(2.3)'},{filter:'brightness(2.3)',offset:.4},{filter:'none'}],{duration:150,easing:'linear',fill:'none'});
+  jolt(mid,Math.min(16,5+L*4+(combo||0)*.6),260+L*60);VIB(L>=2?[30,30,60]:40);SND('boom',L);
+  const seen=new Set();let k=0;
+  lines.forEach(([ax,i])=>{lineFx(ax,i);
+    Object.keys(g.S.cells).map(q=>q.split(',').map(Number)).filter(([r,c])=>(ax==='r'?r:c)===i).sort((a,b)=>ax==='r'?a[1]-b[1]:a[0]-b[0])
+      .forEach(([r,c])=>{const id=r+','+c;if(seen.has(id))return;seen.add(id);const n=k++;setTimeout(()=>popCell(g,r,c,n),(150+n*30)*SPD);});});
+  if(L>=2)setTimeout(()=>big(g,['','','더블!','트리플!'][L]||L+'줄 동시!','#ffd23a',Math.min(66,g.r.width*.15),.34),110*SPD);
+  if(combo>1)setTimeout(()=>comboFx(g,combo),(230+k*30)*SPD);}
+function drop(abs,mat,lines,combo,mine){const g=geo();if(!g)return;const p=MC(mat),n=abs.length,has=(r,c)=>abs.some(q=>q[0]===r&&q[1]===c);
+  abs.forEach(([rr,cc],i)=>{const o=cellBox(g,rr,cc,p[1],p[0]);an(o,[{transform:`translateY(${-g.cs*.8}px) scale(1.15)`,opacity:.55},{transform:'translateY(0) scale(1.07,.84)',opacity:1,offset:.38},{transform:'translateY(1px) scale(.98,1.04)',offset:.64},{transform:'none'}],{duration:240,delay:i*12,easing:EACC}).then(()=>an(o,[{opacity:1},{opacity:0}],{duration:120})).then(()=>o.remove());});
+  const hit=(92+n*12)*SPD;
+  setTimeout(()=>{SND('thud',n);VIB(n>=4?25:12);jolt(g.bc,Math.min(9,2+n*1.2),170);
+    abs.filter(([r,c])=>!has(r+1,c)).forEach(([r,c])=>{const [x,y]=g.at(r+1,c+.5);dust(x,y,g.cs);});},hit);
+  if(lines&&lines.length)setTimeout(()=>clearFx(g,lines,combo),hit+60*SPD);
+  else if(combo>1)setTimeout(()=>comboFx(g,combo),hit);
   if(combo){const cb=document.querySelector('#kMeter .cb');if(cb)an(cb,[{transform:`scale(${Math.min(2.4,1.4+combo*.12)}) rotate(${(R()-.5)*16}deg)`},{transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.8,.3,1)',fill:'none'});}
-  if(mine)setTimeout(()=>mergeFx(mine),(abs.length*20+90)*SPD);}
+  if(mine)setTimeout(()=>mergeFx(mine),hit);}
+/* 도면을 다 채우면 왼쪽 위부터 대각선으로 칸이 연달아 터지고 마지막에 크게 덜컹 */
+function full(){const g=geo();if(!g)return;const ks=Object.keys(g.S.cells).filter(q=>g.S.cells[q].mat).map(q=>q.split(',').map(Number)).sort((a,b)=>(a[0]+a[1])-(b[0]+b[1])||a[0]-b[0]),st=Math.min(22,700/Math.max(1,ks.length));
+  setTimeout(()=>{ks.forEach(([r,c],i)=>setTimeout(()=>popCell(g,r,c,i%25,1),i*st*SPD));setTimeout(()=>{jolt(g.bc.closest('#kMid')||g.bc,12,360);VIB([40,40,90]);SND('boom',3);},(ks.length*st+120)*SPD);},480*SPD);}
 function lineFx(ax,i){const g=geo();if(!g)return;const ks=Object.keys(g.S.cells).map(k=>k.split(',').map(Number)).filter(([r,c])=>(ax==='r'?r:c)===i).sort((a,b)=>ax==='r'?a[1]-b[1]:a[0]-b[0]);if(!ks.length)return;
   const a=ks[0],b=ks[ks.length-1],[x0,y0]=g.at(a[0],a[1]),ru=mk('');
   ru.style.cssText=ax==='r'?`left:${x0}px;top:${y0+g.cs/2-2}px;height:4px;width:${(b[1]-a[1]+1)*g.cs}px;background:#efe6d8;transform-origin:left center`:`left:${x0+g.cs/2-2}px;top:${y0}px;width:4px;height:${(b[0]-a[0]+1)*g.cs}px;background:#efe6d8;transform-origin:center top`;
@@ -156,4 +184,4 @@ function gain(at,mat,n){if(!mat||!(n>0))return;const inv=$('inv');if(!inv||inv.o
     const cx=(x0+x1)/2+(R()-.5)*160,cy=Math.min(y0,y1)-60-R()*80,e=document.createElement('div');e.className='fxgi';e.style.background=p[2];L.appendChild(e);pend++;
     const k=[];for(let j=0;j<=BZ;j++){const u=j/BZ,t=u*u*u,a=(1-t)*(1-t),b=2*(1-t)*t,c=t*t;k.push({transform:`translate(${Math.round(a*x0+b*cx+c*x1-5)}px,${Math.round(a*y0+b*cy+c*y1-5)}px) scale(${1-.4*t})`,offset:u});}
     an(e,k,{duration:dur,delay:dl/SPD,easing:'linear',fill:'both'}).then(()=>{e.remove();pend--;const t2=inv.querySelector(`[data-m="${mat}"]`)||inv;an(t2,[{transform:'scale(1.15)'},{transform:'none'}],{duration:120,easing:EDEC,fill:'none'});});}}
-return {cards,pick:pickCard,rerollOut,busy:()=>busy,levelUp,grab,release,deny,drop,hazard,pull,craft,chest,gain,slam:(t,c)=>slam(t,c,.3),_burst:burst};})();
+return {cards,pick:pickCard,rerollOut,busy:()=>busy,levelUp,grab,release,deny,drop,full,hazard,pull,craft,chest,gain,slam:(t,c)=>slam(t,c,.3),_burst:burst};})();
