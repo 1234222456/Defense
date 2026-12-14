@@ -70,27 +70,27 @@ const skin5=(c,mw,H,d,x0)=>(x,y,z)=>{if(y+z>H+d-.3)return null;
 function wall(L,t,s,ports){const c=L.c;
   if(t===1){let i=0;for(let x=.17;x<s;x+=.34,i++)L.post(x,0,.2,0,2.7+(i%3-1)*.1,['wood',null,i%2?6:9],.38);
     L.beamX(.8,-.27,.07,0,s,'wood');L.beamX(2.0,-.27,.07,0,s,'wood');
-    for(const xp of ports){L.fill(xp-.55,1.25,-.4,xp+.55,1.85,.4,(x,y,z)=>z>-.2?0:null);L.box(xp-.62,1.19,-.3,xp+.62,1.25,.2,'plank');}}
+    for(const xp of ports){L.fill(xp-1.1,1.1,-.4,xp+1.1,2.0,.4,(x,y,z)=>z>-.2?0:null);L.box(xp-1.17,1.04,-.3,xp+1.17,1.1,.2,'plank');}}
   if(t===2){const H=2.9,B=blk(c,'stone2',.5,.3);L.fill(0,0,-.26,s,.9,.26,(x,y)=>B(x,y));
     L.fill(0,.9,-.15,s,H,.15,x=>((x/.25)%1)<c/.25*1.05?['plank',null,6]:'plank');L.box(0,H,-.2,s,H+.14,.2,'wood');
     for(let x=1;x<s;x+=2)L.box(x-.1,.9,-.32,x+.1,H,-.15,'wood');
-    for(const xp of ports){L.clear(xp-.55,1.25,-.3,xp+.55,1.85,.3);for(const [a,b,d,e] of [[-.62,1.18,.62,1.25],[-.62,1.85,.62,1.92],[-.62,1.25,-.55,1.85],[.55,1.25,.62,1.85]])L.box(xp+a,b,.15,xp+d,e,.21,'wood');}}
+    for(const xp of ports){L.clear(xp-1.1,1.1,-.3,xp+1.1,2.0,.3);for(const [a,b,d,e] of [[-1.17,1.03,1.17,1.1],[-1.17,2.0,1.17,2.07],[-1.17,1.1,-1.1,2.0],[1.1,1.1,1.17,2.0]])L.box(xp+a,b,.15,xp+d,e,.21,'wood');}}
   if(t===3){const T=1.3;// 헤스코 2단 (위 단은 반 칸 어긋남) + 모래주머니 흉벽
     L.fill(0,0,-.55,s,T,.55,hesco(c,0,0,-.55,.55,T));L.fill(0,T,-.45,s,2*T,.45,hesco(c,.5,T,-.45,.45,2*T));
     bags(L,0,s,2*T+.1,.24,false);bags(L,0,s,2*T+.28,.24,true);
-    for(const xp of ports){L.clear(xp-.55,1.25,-.46,xp+.55,1.85,.46);L.fill(xp-.63,1.17,.4,xp+.63,1.93,.52,(x,y)=>Math.abs(x-xp)<.55&&y>1.25&&y<1.85?null:'iron');}}
+    for(const xp of ports){L.clear(xp-1.1,1.1,-.46,xp+1.1,2.0,.46);L.fill(xp-1.18,1.02,.4,xp+1.18,2.08,.52,(x,y)=>Math.abs(x-xp)<1.1&&y>1.1&&y<2.0?null:'iron');}}
   if(t===4){const H=3.3;tfoot(L,0,s);L.fill(0,.45,-.17,s,H,.17,tpanel(c,H,1.2,0,'acc4'));
     for(let x=.3;x<s;x+=.6)L.box(x-.04,H-.02,-.03,x+.04,H+.1,.03,'steel');// 들어 올리는 고리
     coilX(L,.05,s,H+.32,0,.25,.3,'steel');
-    for(const xp of ports){L.clear(xp-.55,1.25,-.18,xp+.55,1.85,.18);// 강철 총안 틀 + 위로 들린 덮개
-      L.fill(xp-.63,1.17,.17,xp+.63,1.93,.3,(x,y)=>Math.abs(x-xp)<.55&&y>1.25&&y<1.85?null:'graphite');
-      L.fill(xp-.62,1.93,.3,xp+.62,2.32,.7,(x,y,z)=>Math.abs((y-1.93)-(z-.3))<.05?'graphite':null);}}
+    for(const xp of ports){L.clear(xp-1.1,1.1,-.18,xp+1.1,2.0,.18);// 강철 총안 틀 + 위로 들린 덮개
+      L.fill(xp-1.18,1.02,.17,xp+1.18,2.08,.3,(x,y)=>Math.abs(x-xp)<1.1&&y>1.1&&y<2.0?null:'graphite');
+      L.fill(xp-1.17,2.08,.3,xp+1.17,2.47,.7,(x,y,z)=>Math.abs((y-2.08)-(z-.3))<.05?'graphite':null);}}
   if(t===5){const H=3.6,d=.4;
     L.fill(0,0,-.5,s,1.0,.62,(x,y,z)=>y+z>1.42?null:'concrete');// 기단, 바깥 모서리 45°
     L.fill(0,1.0,-d,s,H,d,skin5(c,1.5,H,d,0));L.box(0,H,-d,s,H+.08,-d+.12,'graphite');
     for(const x of [s*.25,s*.75]){L.post(x,-.25,.03,H,H+.55,'graphite');L.box(x-.09,H+.55,-.33,x+.09,H+.68,-.1,'bone');L.box(x-.04,H+.58,-.1,x+.04,H+.65,-.07,'glass');}// 감시 카메라
-    for(const xp of ports)L.fill(xp-.75,1.05,-d-.01,xp+.75,2.05,.62,(x,y,z)=>{const dx=Math.abs(x-xp),dy=Math.abs(y-1.55),k=clamp((z+d)/(2*d),0,1);
-      if(dx<.58-k*.06&&dy<.3-k*.03)return 0;if(z<=d)return null;const e=z-d;return dx<.74-e*.8&&dy<.48-e*.8?'graphite':null;});}}
+    for(const xp of ports)L.fill(xp-1.35,.9,-d-.01,xp+1.35,2.2,.62,(x,y,z)=>{const dx=Math.abs(x-xp),dy=Math.abs(y-1.55),k=clamp((z+d)/(2*d),0,1);
+      if(dx<1.16-k*.06&&dy<.45-k*.03)return 0;if(z<=d)return null;const e=z-d;return dx<1.32-e*.8&&dy<.63-e*.8?'graphite':null;});}}
 
 /* ===== 문 (변 하나를 대신함) ===== */
 function gate(L,t,s){const c=L.c,mid=s/2,GW=t===5?1.25:1.1,top=dx=>t<=2?2.6:t===5?2.8:3.0;
@@ -252,12 +252,12 @@ function shard(L,b,d,len,r,m){const l=Math.hypot(...d),u=d.map(v=>v/l),ref=Math.
     const p=[x-b[0],y-b[1],z-b[2]],s=p[0]*u[0]+p[1]*u[1]+p[2]*u[2];if(s<0||s>len)return null;const q=[p[0]-u[0]*s,p[1]-u[1]*s,p[2]-u[2]*s],a=q[0]*e1[0]+q[1]*e1[1]+q[2]*e1[2],bb=q[0]*e2[0]+q[1]*e2[1]+q[2]*e2[2];
     const rr=R*(s<len*.7?1:(len-s)/(len*.3)),d6=ngd(a,bb,6);if(d6>rr)return null;return Math.floor(Math.atan2(bb,a)/(Math.PI/3)+6)%2?[m,null,10]:m;});}
 // 뾰족 화살창: 바깥은 좁은 틈, 안쪽으로 넓어짐
-function lancet(L,xp,c){L.fill(xp-.65,.9,-.36,xp+.65,2.6,.36,(x,y,z)=>{const k=z>.05?0:(.05-z)/.4,w=.42+k*.18,dx=Math.abs(x-xp);return dx<w&&y>1.25-k*.08&&y<1.8+k*.1+(w-dx)*.9?0:null;});}
+function lancet(L,xp,c){L.fill(xp-1.1,.9,-.36,xp+1.1,2.7,.36,(x,y,z)=>{const k=z>.05?0:(.05-z)/.4,w=.84+k*.18,dx=Math.abs(x-xp);return dx<w&&y>1.1-k*.08&&y<1.93+k*.1+(w-dx)*.6?0:null;});}
 function mwall(L,t,s,ports){const c=L.c;
   if(t===2){const B=blk(c,'stone2',.5,.3);L.fill(0,0,-.26,s,.9,.26,(x,y,z)=>{if(z>.26-c*1.1){const q=rune(t,x,y,.6);if(q&&Math.abs(y-.6)<.12)return q;}return B(x,y);});
     L.fill(0,.9,-.15,s,3.3,.15,(x,y)=>{const u=((x/.25)%1+1)%1;if(y>2.9&&y-2.9>.4*(1-Math.abs(u-.5)*2))return null;return u<c/.25*1.05?['plank',null,6]:'plank';});
     for(let x=1;x<s;x+=2)L.box(x-.1,.9,-.32,x+.1,2.9,-.15,'wood');
-    for(const xp of ports){L.clear(xp-.55,1.25,-.3,xp+.55,1.85,.3);for(const [a,b,d,e] of [[-.62,1.18,.62,1.25],[-.62,1.85,.62,1.92],[-.62,1.25,-.55,1.85],[.55,1.25,.62,1.85]])L.box(xp+a,b,.15,xp+d,e,.21,'wood');}return;}
+    for(const xp of ports){L.clear(xp-1.1,1.1,-.3,xp+1.1,2.0,.3);for(const [a,b,d,e] of [[-1.17,1.03,1.17,1.1],[-1.17,2.0,1.17,2.07],[-1.17,1.1,-1.1,2.0],[1.1,1.1,1.17,2.0]])L.box(xp+a,b,.15,xp+d,e,.21,'wood');}return;}
   const H=3.2,B=blk(c,'lime',.9,.45);
   L.fill(0,0,-.35,s,H,.35,(x,y,z)=>{if(z>.35-c*1.1&&Math.abs(y-2.5)<.13){const q=rune(t,x,y,2.5);if(q)return q;}return B(x,y);});
   L.fill(0,0,.35,s,.7,.55,(x,y,z)=>z-.35<(.7-y)*.3?B(x,y):null);
@@ -342,7 +342,7 @@ function wire(L,t){const st=t>=5?'graphite':t>=3?(t===4?'blk':'iron'):'wood',w=t
 function wallOut(t){return [0,.22,.24,.47,.19,.42][t];}
 let SW=6;const PORTS=s=>s>=8?[s/2-2,s/2,s/2+2]:[s/2-1,s/2+1];// 총안 자리
 function armor(L,t){const pp=PORTS(SW);wall(L,t,SW,pp);const z=wallOut(t),pm=t>=5?'graphite':t>=3?'blk':'iron',H=WH[t];
-  L.fill(.2,.9,z,SW-.2,H-.25,z+.07,(x,y)=>{if(pp.some(p=>Math.abs(x-p)<.62)&&y>1.2&&y<1.9)return null;const u=((x-.2)/1.4)%1;if(u<.012/1.4*20&&L.c<.1)return 0;
+  L.fill(.2,.9,z,SW-.2,H-.25,z+.07,(x,y)=>{if(pp.some(p=>Math.abs(x-p)<1.17)&&y>1.05&&y<2.05)return null;const u=((x-.2)/1.4)%1;if(u<.012/1.4*20&&L.c<.1)return 0;
     const rx=((x-.2)/.35)%1,ry=((y-.9)/.5)%1;return L.c<=.1&&(rx<.12||rx>.88)&&(ry<.1||ry>.9)?'steel':pm;});}
 /* 마법 계열 방어물: 창의적 (화염 지대 · 화염 탑 · 서리 결정) */
 // 불꽃: 아래 빨강 → 주황 → 위 노랑, 고정 무늬 (반짝임·발광 없음)
