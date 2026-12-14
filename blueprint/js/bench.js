@@ -195,7 +195,9 @@ function place(sel,ar,ac){const p=pieceOf(sel);if(!p||S.done)return false;const 
   if(fev){window.FX?FX.slam('피버!','#ffd23a'):praiseTxt('FEVER!','#ffd23a');snd('fever');tip('fever','피버! 다음 뽑기 3번 무료 · 전부 황금 조각 · 점수 ×2');}
   window.FX&&FX.drop(ev.abs,p.mat,ev.lines,ev.effects?S.combo:0,ev.merge?ev.mine:null);draw();if(isFull()){window.FX&&FX.full&&FX.full();showDone(true);}return true;}
 function paint(r,c){const cl=S.cells[key(r,c)],m=S.mat;if(!cl||cl.mat||S.done)return;if(!cellOk(m,cl)){snd('no');float(reqTxt(cl),[r,c],'#e05a48');return;}if((G.inv[m]||0)<1){float(M[m].n+' 부족',[r,c],'#e05a48');snd('no');return;}
-  G.inv[m]--;cl.mat=m;cl.src='draw';S.hist.push({t:'draw',keys:[key(r,c)],mats:[m]});S.idle=0;snd('draw');draw();if(isFull())showDone(true);}
+  G.inv[m]--;cl.mat=m;cl.src='draw';S.hist.push({t:'draw',keys:[key(r,c)],mats:[m]});S.idle=0;if(window.FX&&FX.tok)FX.tok([[r,c,m]],streak());else snd('draw');draw();if(isFull()){window.FX&&FX.full&&FX.full();showDone(true);}}
+/* 연달아 칠한 칸 수 (0.6초 쉬면 처음부터): 톡 소리가 칸마다 반음씩 올라감 */
+const PK={n:0,t:0};function streak(){const t=performance.now();PK.n=t-PK.t<600?PK.n+1:0;PK.t=t;return PK.n;}
 let autoArm=0;
 function autoFill(){if(S.done)return;const empty=Object.entries(S.cells).filter(([,v])=>!v.mat);if(!empty.length)return;
   const stock=Object.assign({},G.inv),plan=[],miss={};let sub=0;
@@ -206,7 +208,7 @@ function autoFill(){if(S.done)return;const empty=Object.entries(S.cells).filter(
   if(sub&&Date.now()-autoArm>4000){autoArm=Date.now();snd('no');float(M[S.mat].n+' 부족 — '+sub+'칸은 다른 재료가 들어가요',null,'#e05a48');setTimeout(()=>float('한 번 더 누르면 채워요',null,'#ffd23a'),650);return;}autoArm=0;
   if(!plan.length){snd('no');float(missT?missT+' 부족':'재료가 없어요',null,'#e05a48');return;}
   const h={t:'draw',keys:[],mats:[]};for(const [k,cl,m] of plan){G.inv[m]--;cl.mat=m;cl.src='draw';h.keys.push(k);h.mats.push(m);}
-  S.hist.push(h);snd('draw');{const u={};h.mats.forEach(m=>u[m]=(u[m]||0)+1);float('사용: '+Object.entries(u).map(([m,n])=>M[m].n+' '+n).join(' · '),null,'#8fd8ff');}if(missT)setTimeout(()=>float('못 채움: '+missT+' 부족',null,'#e05a48'),700);draw();if(isFull())showDone(true);}
+  S.hist.push(h);if(window.FX&&FX.tok)FX.tok(h.keys.map((k,j)=>{const [r,c]=k.split(',').map(Number);return [r,c,h.mats[j]];}),0,1);else snd('draw');{const u={};h.mats.forEach(m=>u[m]=(u[m]||0)+1);float('사용: '+Object.entries(u).map(([m,n])=>M[m].n+' '+n).join(' · '),null,'#8fd8ff');}if(missT)setTimeout(()=>float('못 채움: '+missT+' 부족',null,'#e05a48'),700);draw();if(isFull()){window.FX&&FX.full&&FX.full();showDone(true);}}
 function undo(){if(S.crafted)return;const h=S.hist.pop();if(!h)return;S.done=false;$('kDone').classList.remove('on');
   if(h.t==='draw'){h.keys.forEach((k,j)=>{const cl=S.cells[k];cl.mat=null;cl.src=null;G.inv[h.mats[j]]=(G.inv[h.mats[j]]||0)+1;});}
   else{h.keys.forEach(k=>{const cl=S.cells[k];cl.mat=null;cl.src=null;cl.pid=0;});S.pieces=S.pieces.filter(q=>q.id!==h.p.id);if(h.refund)G.inv[h.p.paid]=Math.max(0,(G.inv[h.p.paid]||0)-h.refund);
@@ -482,7 +484,7 @@ let NZ=null;const noise=(d,v,f,when)=>{if(!AC)return;if(!NZ){NZ=AC.createBuffer(
 const swp=(f0,f1,d,v,type,when)=>{if(!AC)return;const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+(when||0);o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d);};
 /* 타격음: thud = 조각 박힘(칸 수만큼 묵직), boom = 줄 터짐, pop = 칸 하나 터짐(차례마다 반음씩 올라감), combo = 콤보 수만큼 높아짐 */
 function snd(k,a){if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){return;}}
-  ({thud:()=>{const n=a||1;swp(150+n*6,45,.14+n*.012,.22,'sine');noise(.06,.14,700+n*90);if(n>=4)swp(90,35,.22,.14,'triangle',.01);},boom:()=>{const L=a||1;swp(240,50,.32,.2,'sine');noise(.28,.12+L*.03,2200);[523,659,784,1046].slice(0,2+Math.min(2,L)).forEach((f,i)=>tone(f,.1,.05,'square',.04+i*.05));},pop:()=>{const f=660*Math.pow(2,Math.min(a||0,24)/12);tone(f,.07,.05,'triangle');noise(.025,.06,5000);},combo:()=>{const f=392*Math.pow(2,Math.min(a||1,16)/12);tone(f,.09,.06,'square');tone(f*1.5,.12,.05,'square',.07);},
+  ({thud:()=>{const n=a||1;swp(150+n*6,45,.14+n*.012,.22,'sine');noise(.06,.14,700+n*90);if(n>=4)swp(90,35,.22,.14,'triangle',.01);},boom:()=>{const L=a||1;swp(240,50,.32,.2,'sine');noise(.28,.12+L*.03,2200);[523,659,784,1046].slice(0,2+Math.min(2,L)).forEach((f,i)=>tone(f,.1,.05,'square',.04+i*.05));},tok:()=>{const f=520*Math.pow(2,Math.min(a||0,14)/12);tone(f,.045,.05,'triangle');tone(f*2,.02,.02,'sine');noise(.02,.05,3500);},pop:()=>{const f=660*Math.pow(2,Math.min(a||0,24)/12);tone(f,.07,.05,'triangle');noise(.025,.06,5000);},combo:()=>{const f=392*Math.pow(2,Math.min(a||1,16)/12);tone(f,.09,.06,'square');tone(f*1.5,.12,.05,'square',.07);},
    place:()=>{tone(330,.06,.06);tone(495,.08,.05,'square',.05);},draw:()=>tone(260,.05,.04),no:()=>tone(110,.12,.06,'sawtooth'),rot:()=>tone(620,.03,.03),
    pull:()=>[0,1].forEach(i=>tone(500+i*120,.05,.04,'square',i*.05)),pull4:()=>[0,1,2,3].forEach(i=>tone(520+i*130,.06,.05,'square',i*.05)),gold:()=>[784,988,1175,1568].forEach((f,i)=>tone(f,.12,.06,'triangle',i*.06)),
    line:()=>[523,659,784].forEach((f,i)=>tone(f,.1,.06,'square',i*.06)),merge:()=>{tone(220,.12,.08,'triangle');tone(440,.1,.05,'square',.07);},big:()=>{tone(165,.2,.1,'triangle');[440,554,659].forEach((f,i)=>tone(f,.1,.05,'square',.11+i*.05));},
