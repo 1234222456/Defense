@@ -58,19 +58,22 @@ const SHAPES={1:[[[0,0]]],2:[[[0,0],[0,1]]],3:[[[0,0],[0,1],[0,2]],[[0,0],[1,0],
 const PIECE_P=[.05,.2,.35,.4],PIECE_COST={1:1,2:2,3:2,4:3},TRAITS=[{id:'thorn',n:'가시 5 반사'},{id:'regen',n:'초당 1 재생'},{id:'guard',n:'받는 피해 −10%'}];
 /* ---------- 적 (기획서) ---------- */
 const EN={
- adv:{n:'떠돌이 변이체',hp:60,cost:1,spd:1.7,dmg:8,rate:1.1,model:'riftAdv',note:'물량 · 근접 8',target:'1층'},
- knight:{n:'틈새 기사',hp:400,cost:5,spd:1.25,dmg:14,rate:1.3,model:'riftKnight',front:.5,noKB:1,note:'정면 피해 −50% · 넉백 무시',target:'성문'},
- priest:{n:'깨진 후광 사제',hp:150,cost:3,spd:1.3,dmg:5,rate:1.5,model:'riftPriest',heal:30,healR:6,back:1,note:'반경 6m 아군 초당 30 회복',target:'후방'},
- archer:{n:'변이 군인',hp:80,cost:2,spd:1.5,dmg:6,rate:1.6,model:'riftSoldier',range:25,note:'사거리 25m',target:'고층·플레이어'},
- mage:{n:'방독면 술사',hp:120,cost:3,spd:1.3,dmg:10,rate:2.2,model:'riftMage',range:22,ward:4,note:'반경 4m 마법 피해 −50% 결계',target:'고층'},
- dwarf:{n:'변이 진압경찰',hp:200,cost:4,spd:1.4,dmg:12,rate:1.2,model:'riftRiot',wallX:3,tunnel:1,note:'기둥·벽 피해 ×3 · 땅굴',target:'기둥·지하'},
- ladder:{n:'사다리병',hp:120,cost:2,spd:1.6,dmg:8,rate:1.2,model:'ladder',ladder:1,note:'벽에 사다리 (HP 50)',target:'중층'},
- catapult:{n:'투석기',hp:800,cost:8,spd:.7,dmg:60,rate:5,range:40,siege:1,note:'사거리 40m · 가장 높은 구조물 · 폭발',target:'고층'},
- tower:{n:'공성탑',hp:2000,cost:15,spd:.55,dmg:0,rate:9,siege:1,minW:10,note:'고층에 다리',target:'고층'},
+ adv:{n:'떠돌이 변이체',drop:['wood','stone'],hp:60,cost:1,spd:1.7,dmg:8,rate:1.1,model:'riftAdv',note:'물량 · 근접 8',target:'1층'},
+ knight:{n:'틈새 기사',drop:['iron','steel'],hp:400,cost:5,spd:1.25,dmg:14,rate:1.3,model:'riftKnight',front:.5,noKB:1,note:'정면 피해 −50% · 넉백 무시',target:'성문'},
+ priest:{n:'깨진 후광 사제',drop:['mana','rune'],hp:150,cost:3,spd:1.3,dmg:5,rate:1.5,model:'riftPriest',heal:30,healR:6,back:1,note:'반경 6m 아군 초당 30 회복',target:'후방'},
+ archer:{n:'변이 군인',drop:['iron','copper'],hp:80,cost:2,spd:1.5,dmg:6,rate:1.6,model:'riftSoldier',range:25,note:'사거리 25m',target:'고층·플레이어'},
+ mage:{n:'방독면 술사',drop:['rune','mana'],hp:120,cost:3,spd:1.3,dmg:10,rate:2.2,model:'riftMage',range:22,ward:4,note:'반경 4m 마법 피해 −50% 결계',target:'고층'},
+ dwarf:{n:'변이 진압경찰',drop:['stone','iron'],hp:200,cost:4,spd:1.4,dmg:12,rate:1.2,model:'riftRiot',wallX:3,tunnel:1,note:'기둥·벽 피해 ×3 · 땅굴',target:'기둥·지하'},
+ ladder:{n:'사다리병',drop:['wood'],hp:120,cost:2,spd:1.6,dmg:8,rate:1.2,model:'ladder',ladder:1,note:'벽에 사다리 (HP 50)',target:'중층'},
+ catapult:{n:'투석기',drop:['stone','wood'],hp:800,cost:8,spd:.7,dmg:60,rate:5,range:40,siege:1,note:'사거리 40m · 가장 높은 구조물 · 폭발',target:'고층'},
+ tower:{n:'공성탑',drop:['wood','iron'],hp:2000,cost:15,spd:.55,dmg:0,rate:9,siege:1,minW:10,note:'고층에 다리',target:'고층'},
  paladin:{n:'기동 성기사단장',hp:6000,cost:0,spd:1.6,dmg:40,rate:1.6,model:'riftPaladin',boss:1,front:.5,noKB:1,note:'돌진 · 방패 충격파'},
  warrior:{n:'철거반장',hp:5000,cost:0,spd:1.9,dmg:35,rate:1.2,model:'riftWarrior',boss:2,noKB:1,note:'불꽃 대검 돌진'},
  hmage:{n:'변전소 대마법사',hp:5000,cost:0,spd:1.4,dmg:30,rate:2.4,model:'riftArchmage',boss:2,range:26,note:'화염구'},
  saint:{n:'구급 성녀',hp:5000,cost:0,spd:1.4,dmg:8,rate:2,model:'riftSaint',boss:2,heal:120,healR:9,back:1,note:'파티 회복 — 먼저 잡기'},
+ warden:{n:'보급창 경비병',drop:['iron','steel'],hp:320,cost:0,xp:6,spd:1.55,dmg:12,rate:1.1,model:'riftRiot',noKB:1,guardOnly:1,note:'보급 상자 전용 · 하나를 치면 무리째 달려옴'},
+ wardenH:{n:'보급창 중갑병',drop:['steel','iron'],hp:700,cost:0,xp:12,spd:1.3,dmg:20,rate:1.4,model:'riftKnight',front:.5,noKB:1,guardOnly:1,note:'철·황금 상자 전용 · 정면 피해 −50%'},
+ supply:{n:'보급병',hp:260,cost:0,xp:8,spd:2.3,dmg:0,rate:9,model:'riftSoldier',runner:1,life:40,note:'공격 안 함 · 성 밖을 돌다 40초 뒤 도망 · 처치하면 재료를 바닥에 떨굼 (상자 보상의 절반, 직접 주워야 함)'},
  rogue:{n:'택배 도적',hp:5000,cost:0,spd:2.6,dmg:28,rate:.8,model:'riftRogue',boss:2,jump:1,note:'벽을 넘어옴'}};
 const THEMES={swarm:{n:'물량',w:{adv:.8,ladder:.2}},order:{n:'기사단',w:{knight:.5,priest:.2,adv:.3}},range:{n:'원거리',w:{archer:.45,mage:.3,priest:.1,adv:.15}},
  siege:{n:'공성',w:{dwarf:.3,ladder:.25,catapult:.3,tower:.15}},mix:{n:'혼합',w:{adv:.25,knight:.15,priest:.1,archer:.15,mage:.1,dwarf:.1,ladder:.1,catapult:.05}}};
@@ -109,6 +112,8 @@ const META=[{id:'startmat',n:'시작 재료 +50%',cost:60,max:3},{id:'corehp',n:
  {id:'bp_cannon',n:'빈 도면: 대포',cost:150,bp:'cannon'},{id:'bp_barrier',n:'빈 도면: 결계석',cost:150,bp:'barrier'},{id:'bp_trap',n:'빈 도면: 가시 함정',cost:90,bp:'trap'},
  {id:'bp_ar',n:'빈 도면: 돌격소총',cost:220,bp:'ar'},{id:'bp_estaff',n:'빈 도면: 원소 지팡이',cost:220,bp:'estaff'},{id:'bp_summon',n:'빈 도면: 소환진',cost:200,bp:'summon'},
  {id:'flip',n:'조각 뒤집기',cost:150},{id:'tray',n:'트레이 +1',cost:180},{id:'custom',n:'커스텀 도면 (슬롯 3)',cost:300}];
+/* ---------- 성 밖 나쁜 공기: 초당 손실 = base + k × 나가 있은 초 (30초면 2.9/초, 누적 약 51) ---------- */
+const AIR={dmgM:1.5,dmgR:2,base:.5,k:.08,rec:3};/* 성 밖: 근접 피해 배수, 원거리 피해 배수, 공기 손실 기본/초, 증가/초, 복귀 회복 배수 */
 const START_BP=['pistol','wand','wall','pillar','floor','stairs'];
 const START_INV={wood:30,stone:20,iron:14,steel:2,copper:2,mana:2,rune:2,wtree:0,alloy:0};
-return {MAT,COMMON,TREE_MATS,SPECIALS,SYM,G,GC,BP,BPI,WPN,SHAPES,PIECE_P,PIECE_COST,TRAITS,EN,THEMES,budget,hpMul,dirCount,MAXW,BOSS_W,waveP,FLOORS,CARDS,EVOS,RARITY,CARD_TREE,ULTS,META,START_BP,START_INV};})();
+return {AIR,MAT,COMMON,TREE_MATS,SPECIALS,SYM,G,GC,BP,BPI,WPN,SHAPES,PIECE_P,PIECE_COST,TRAITS,EN,THEMES,budget,hpMul,dirCount,MAXW,BOSS_W,waveP,FLOORS,CARDS,EVOS,RARITY,CARD_TREE,ULTS,META,START_BP,START_INV};})();
