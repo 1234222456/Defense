@@ -76,7 +76,7 @@ function chest(P){const t=P.t;P.box(-.3,0,-.2,.3,.3,.2,t>=4?'red':'wood');P.box(
   P.float({limb:'lid',at:[0,.38,-.21]},()=>{P.box(-.3,.38,-.2,.3,.46,.2,t>=4?'red':'wood');for(const x of [-.25,.25])P.box(x-.02,.38,-.21,x+.02,.46,.21,t>=4?'gold':'iron');});}
 /* ---------- 목록 ---------- */
 const WMOD={pistol:[B.pistol,.3],smg:[B.smg,.56],ar:[B.rifle,.91],lmg:[B.lmg,1.16],rotary:[B.rotary,1.3],ragnarok:[B.ragnarok,1.15],
- wand:[B.wand,.35],staff:[B.staff,1.42],estaff:[B.estaff,1.55],scepter:[B.scepter,1.6],worldtree:[B.worldtree,1.75]};
+ wand:[B.wand,.35],staff:[B.staff,1.42],estaff:[B.estaff,1.55],scepter:[B.scepter,1.6],worldtree:[B.worldtree,1.75],starwand:[B.starwand,.4]};
 const CHARS={adventurer:B.adventurer,knight:B.knight,priest:B.priest,archer:B.archer,mage:B.mage,dwarf:B.dwarf,ladder:ladderMan,paladin:B.paladin,warrior:B.warrior,heroMage:B.heroMage,saint:B.saint,rogue:B.rogue,hero:B.heroM};
 const PROPS={catapult:[catapult,[0,.11,.075,.055]],tower:[tower,[0,.16,.11,.08]],ladder:[ladderProp,[0,.06,.05,.04]],golem:[golem,[0,.07,.05,.04]],treant:[treant,[0,.07,.05,.04]],
  cannon:[cannonT,[0,.06,.04,.03,.025,.02]],barrier:[barrierT,[0,.06,.04,.03,.025,.02]],summon:[summonT,[0,.06,.045,.035,.03,.025]],rail:[railT,[0,.05,.035,.025,.02,.016]],mg:[mgT,[0,.06,.045,.035,.03,.025]],mortar:[mortarT,[0,.06,.045,.035,.03,.025]],sentry:[sentryT,[0,.06,.045,.035,.03,.025]],battery:[batteryT,[0,.06,.045,.035,.03,.025]],firetower:[firetowerT,[0,.06,.045,.035,.03,.025]],frost:[frostT,[0,.06,.045,.035,.03,.025]],spire:[spireT,[0,.06,.045,.035,.03,.025]],meteor:[meteorT,[0,.06,.045,.035,.03,.025]],sapling:[saplingT,[0,.06,.045,.035,.03,.025]],watch:[watchT,[0,.06,.045,.035,.03,.025]],sky:[skyT,[0,.06,.045,.035,.03,.025]],chest:[chest,[0,.05,.04,.03,.025,.02]]};
@@ -111,7 +111,7 @@ function tick(o,time){if(o.tm!=null)time=o.tm;const k=o.ampK==null?1:o.ampK;if(o
   if(o.t>=5)for(const s of o.glows)s.material.opacity=o.glowK!=null?o.glowK:.55+.3*Math.sin(time*4.2);}
 function free(o){if(!o)return;if(o.att){for(const a of o.att)free(a);o.att=null;}o.root.parent&&o.root.parent.remove(o.root);for(const s of o.glows)s.material.dispose();}
 /* ---------- 무기: 넣은 재료로 색만 바꿈 (기획서 4장) ---------- */
-function remapFor(id,mats){if(!mats)return null;const RM={},body=mats['#'],bar=mats.B,rune=mats.R,core=mats.C;const MAG=WMOD[id]&&['wand','staff','estaff','scepter','worldtree'].includes(id);
+function remapFor(id,mats){if(!mats)return null;const RM={},body=mats['#'],bar=mats.B,rune=mats.R,core=mats.C;const MAG=WMOD[id]&&['wand','staff','estaff','scepter','worldtree','starwand'].includes(id);
   const bodyM={oak:'walnut',starw:'onyx',wood:'wood',stone:'stone',iron:'iron',steel:'steel',copper:'brass',wtree:'leaf2',alloy:'alloy',titan:'silver',tung:'onyx'}[body];
   if(bodyM){if(MAG){RM.wood=bodyM==='leaf2'?'bark':bodyM;}else{RM.poly=bodyM;}}
   if(bar==='steel')RM.iron='steel';if(bar==='alloy')RM.iron='alloy';if(bar==='tung')RM.iron='onyx';
