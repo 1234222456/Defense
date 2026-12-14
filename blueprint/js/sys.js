@@ -310,7 +310,7 @@ function update(dt){G.time+=dt;const cli=window.COOP&&COOP.cli;
   if(!cli&&G.core.hp<=0&&G.phase!=='over'&&HFX.coreDown()){gameOver(false);return;}// 코어 파괴: 정지 80ms → 슬로 → 1.1초 뒤 결과
   // 성 안 / 성 밖 (성벽 위는 성 안으로 침)
   {const ins=window.FORT&&FORT.inside?FORT.inside(pl.p.x,pl.p.z,.3):null,o=pl.p.y<1.5&&(ins===null?Math.hypot(pl.p.x,pl.p.z)>14:!ins);
-    if(o!==pl.out){pl.out=o;document.body.classList.toggle('outside',o);if(G.phase==='raid'||G.phase==='build')toast(o?'성 밖 — 근접 적이 보면 돌격해요 (최대 3마리)':'성 안 — 성벽 뒤에선 피해 절반을 성벽이 받아요');}}
+    if(o!==pl.out){pl.out=o;document.body.classList.toggle('outside',o);if(G.phase==='raid'||G.phase==='build')toast(o?'성 밖 — 공기가 나빠요: 회복 안 됨 · 근접 피해 1.5배 · 원거리 피해 2배 · 체력이 점점 빨리 닳아요':'성 안 — 성벽 뒤에선 피해 절반을 성벽이 받아요');}}
   // 플레이어
   const bo=Bench.isOpen(),f=[-Math.sin(pl.yaw),-Math.cos(pl.yaw)],r=[Math.cos(pl.yaw),-Math.sin(pl.yaw)],K=GM.keys;
   let ix=bo?0:clamp((K.KeyD?1:0)-(K.KeyA?1:0)+stick.x,-1,1),iz=bo?0:clamp((K.KeyW?1:0)-(K.KeyS?1:0)-stick.y,-1,1);if(pl.down>0){ix=iz=0;}
@@ -320,7 +320,7 @@ function update(dt){G.time+=dt;const cli=window.COOP&&COOP.cli;
   if((K.Space||GM.jumpQ)&&pl.gr&&!bo)pl.vy=5.2;GM.jumpQ=false;pl.vy-=16*dt;GM.moveP(pl.vel.x*dt,pl.vy*dt,pl.vel.z*dt);{const nd=GM.doorNear();if(nd&&!doorWas)toast((GM.DOOR.open?'문 닫기':'문 열기')+(TOUCH?' — 오른쪽 빛나는 버튼':' — E'));doorWas=nd;}{const nn=GM.nestNear();if(nn&&nn!==nestWas&&!GM.chan)toast(G.phase==='raid'?GM.NT[nn.k].n+' — '+(TOUCH?'빛나는 버튼':'E')+'로 열기 ('+GM.NT[nn.k].need+'초, 경비 주의)':GM.NT[nn.k].n+' — 레이드 중에만 열 수 있어요 (지금은 경비도 무적)');nestWas=nn;if(GM.chan&&!TOUCH)toast('상자 여는 중 '+Math.floor(GM.chan.t/GM.chan.need*100)+'%');}
   if(GM.freeLook&&inGame()&&!TOUCH){const ee=GM.mx/innerWidth;if(ee<.05)pl.yaw+=dt*1.6;else if(ee>.95)pl.yaw-=dt*1.6;}
   pl.bob+=pl.gr?Math.hypot(pl.vel.x,pl.vel.z)*dt*1.8:0;pl.bloom=Math.max(0,pl.bloom-dt*(GM.mL?.04:.12));pl.ads=ads&&!run?Math.min(1,pl.ads+dt*Feel.adsRate(1)):Math.max(0,pl.ads-dt*Feel.adsRate(0));// 정조준 시간 = 130+45·무게kg ms, 풀기 ×0.75 (refs_guns 14, feel.js)
-  pl.hurtT+=dt;if(pl.hurtT>7&&pl.down<=0)pl.hp=Math.min(pl.max,pl.hp+Math.min(12,2+(pl.hurtT-7)*3)*dt);pl.mana=Math.min(pl.manaMax,pl.mana+22*dt);
+  pl.hurtT+=dt;airTick(dt);if(pl.hurtT>7&&pl.down<=0&&!pl.out)pl.hp=Math.min(pl.max,pl.hp+Math.min(12,2+(pl.hurtT-7)*3)*dt);pl.mana=Math.min(pl.manaMax,pl.mana+22*dt);
   if(pl.down>0){pl.down-=dt;if(pl.down<=0){pl.hp=pl.max;{const s=window.FORT?FORT.spawn():[0,0,2.6];pl.p.set(s[0],s[1],s[2]);}pl.vy=0;}}
   const w=G.weapons[G.cur];if(pl.reload>0){pl.reload-=dt;if(pl.reload<=0&&w&&w.kind==='gun')w.ammo=w.base.mag;}GM.tickWeapon(dt);
   let trig=GM.mL&&inGame()&&!run&&pl.down<=0&&!BUILD.on;GM.autoT=null;
@@ -349,6 +349,14 @@ function render(dt){R.info.reset();// 카메라 모션(흔들림·걷기·착지
   R.autoClear=true;R.render(S,cam);R.autoClear=false;R.clearDepth();R.render(VS_,vmCam);R.autoClear=true;
   $('xh').style.opacity=pl.ads>.6||(!GM.vmG.visible&&!pl.tp)?0:1;$('xh').classList.toggle('build',BUILD.on);}
 let camFix=null,doorWas=false,nestWas=null,PB=null;
+/* 성 밖 나쁜 공기: 나가 있는 시간(outT)이 길수록 초당 손실이 커짐. 성 안에 들어오면 outT가 3배 빠르게 줄어듦 */
+let airEl=null;
+function airTick(dt){const A=D.AIR,live=(G.phase==='raid'||G.phase==='build'||G.phase==='settle')&&pl.down<=0;
+  if(!airEl){airEl=document.createElement('div');airEl.id='air';$('bl').appendChild(airEl);}
+  if(pl.out&&live){pl.outT=(pl.outT||0)+dt;const r=A.base+A.k*pl.outT;pl.hp-=r*dt;
+    if(pl.hp<=0){pl.hp=.001;GM.hurtPlayer(1,null);}
+    airEl.textContent='나쁜 공기 −'+r.toFixed(1)+'/초';airEl.style.display='block';}
+  else{pl.outT=Math.max(0,(pl.outT||0)-dt*A.rec);airEl.style.display='none';}}
 // 3인칭: 어깨 너머 카메라(벽에 막히면 당김) + 내 몸(무기 등급 따라 1→5 성장)
 /* 3인칭 몸 (모션 A8): 둠 상태표(달리기 4프레임·고통 229ms) · 애니메이션 12원칙(찌그러짐 부피 유지·예비동작) · 보행 주기(접지/내려감/지나감/올라감)
    보폭 재생 = 속도/보폭이라 발이 안 미끄러짐: 걷기 0.50초(8프레임)·달리기 0.375초(6프레임)를 16fps로 끊음 → 보폭 0.95m·1.09m.
