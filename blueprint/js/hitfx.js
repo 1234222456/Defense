@@ -175,7 +175,7 @@ function hurt(d,src,cov){const mx=Math.max(1,pl.max),fr=d/mx,M=mot();
   if(src)arc(src,cov>d?PAL.ar:PAL.ac);// 엄폐가 더 많이 막았으면 회색 원호 (Quake 장갑 = 흐린 색)
   let sx=0;if(src){const dx=src.x-pl.p.x,dz=src.z-pl.p.z,L=Math.hypot(dx,dz)||1,f=(-Math.sin(pl.yaw)*dx-Math.cos(pl.yaw)*dz)/L;sx=(Math.cos(pl.yaw)*dx-Math.sin(pl.yaw)*dz)/L;
     const k=clamp(d*.25,2,6)*D2R*(cov>d?.5:1)*M;CS.hk={t:0,p:k*f,r:k*sx};}else{const k=clamp(d*.25,2,6)*D2R*M;CS.hk={t:0,p:k*.6,r:0};}// 공격자 쪽으로 킥, 100+300ms (Q3)
-  trauma(fr>=.2?.3:.15,'hurt');
+  trauma(fr>=.2?.3:.15,'hurt');if(typeof Feel!=='undefined'&&Feel.hurt&&M)Feel.hurt(fr,sx);// 손에 든 무기도 맞은 쪽 반대로 휘청
   const hl=$('hfxHpL');if(hl){hl.classList.remove('bl');hl.getBoundingClientRect();hl.classList.add('bl');}
   if(window.FACE){FACE.hurt(fr,sx);if(src)FACE.look(Math.atan2(src.x-pl.p.x,src.z-pl.p.z)-pl.yaw+Math.PI);}
   if(pl.hp<=0)startDown(src);}
