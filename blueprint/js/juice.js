@@ -127,6 +127,13 @@ function drop(abs,mat,lines,combo,mine){const g=geo();if(!g)return;const p=MC(ma
   else if(combo>1)setTimeout(()=>comboFx(g,combo),hit);
   if(combo){const cb=document.querySelector('#kMeter .cb');if(cb)an(cb,[{transform:`scale(${Math.min(2.4,1.4+combo*.12)}) rotate(${(R()-.5)*16}deg)`},{transform:'none'}],{duration:340,easing:'cubic-bezier(.2,.8,.3,1)',fill:'none'});}
   if(mine)setTimeout(()=>mergeFx(mine),hit);}
+/* 칠하기 톡톡: 칸이 1.32배로 번쩍 튀었다 눌렸다 자리 잡고(200ms), 물감 방울 6개(재료 밝은색 4 + 흰색 2)가 사방으로 튐. 자동 채우기는 왼쪽 위부터 물결 */
+function splat(x,y,p,cs){for(let k=0;k<6;k++){const sz=Math.max(4,cs*(.13+R()*.07)),a=k*Math.PI/3+R()*.7,d=cs*(.5+R()*.3),dot=mk('');dot.style.cssText=`left:${x}px;top:${y}px;width:${sz}px;height:${sz}px;background:${k%3?p[3]||p[2]:'#fff'};box-shadow:0 0 0 1px rgba(0,0,0,.5)`;
+  an(dot,[{transform:'translate(-50%,-50%) scale(1)',opacity:1},{transform:`translate(${Math.cos(a)*d-sz/2}px,${Math.sin(a)*d-sz/2}px) scale(.4)`,opacity:0}],{duration:300+R()*100,easing:EDEC}).then(()=>dot.remove());}}
+function tok(list,n0,wave){const g=geo();if(!g||!list.length)return;const L=wave?list.slice().sort((a,b)=>(a[0]+a[1])-(b[0]+b[1])||a[0]-b[0]):list,st=wave?Math.min(28,700/L.length):0;
+  L.forEach(([r,c,m],i)=>setTimeout(()=>{const p=MC(m),o=cellBox(g,r,c,p[1],p[0]),[x,y]=g.at(r+.5,c+.5);
+    an(o,[{transform:'scale(1.32)',filter:'brightness(1.6)'},{transform:'scale(.86)',filter:'brightness(1.15)',offset:.35},{transform:'scale(1.05)',filter:'none',offset:.65},{transform:'none',filter:'none'}],{duration:200,easing:'linear'}).then(()=>an(o,[{opacity:1},{opacity:0}],{duration:90})).then(()=>o.remove());
+    splat(x,y,p,g.cs);SND('tok',(n0||0)+(wave?i%15:0));if(!wave||i%4===0)VIB(6);},i*st*SPD));}
 /* 도면을 다 채우면 왼쪽 위부터 대각선으로 칸이 연달아 터지고 마지막에 크게 덜컹 */
 function full(){const g=geo();if(!g)return;const ks=Object.keys(g.S.cells).filter(q=>g.S.cells[q].mat).map(q=>q.split(',').map(Number)).sort((a,b)=>(a[0]+a[1])-(b[0]+b[1])||a[0]-b[0]),st=Math.min(22,700/Math.max(1,ks.length));
   setTimeout(()=>{ks.forEach(([r,c],i)=>setTimeout(()=>popCell(g,r,c,i%25,1),i*st*SPD));setTimeout(()=>{jolt(g.bc.closest('#kMid')||g.bc,12,360);VIB([40,40,90]);SND('boom',3);},(ks.length*st+120)*SPD);},480*SPD);}
@@ -184,4 +191,4 @@ function gain(at,mat,n){if(!mat||!(n>0))return;const inv=$('inv');if(!inv||inv.o
     const cx=(x0+x1)/2+(R()-.5)*160,cy=Math.min(y0,y1)-60-R()*80,e=document.createElement('div');e.className='fxgi';e.style.background=p[2];L.appendChild(e);pend++;
     const k=[];for(let j=0;j<=BZ;j++){const u=j/BZ,t=u*u*u,a=(1-t)*(1-t),b=2*(1-t)*t,c=t*t;k.push({transform:`translate(${Math.round(a*x0+b*cx+c*x1-5)}px,${Math.round(a*y0+b*cy+c*y1-5)}px) scale(${1-.4*t})`,offset:u});}
     an(e,k,{duration:dur,delay:dl/SPD,easing:'linear',fill:'both'}).then(()=>{e.remove();pend--;const t2=inv.querySelector(`[data-m="${mat}"]`)||inv;an(t2,[{transform:'scale(1.15)'},{transform:'none'}],{duration:120,easing:EDEC,fill:'none'});});}}
-return {cards,pick:pickCard,rerollOut,busy:()=>busy,levelUp,grab,release,deny,drop,full,hazard,pull,craft,chest,gain,slam:(t,c)=>slam(t,c,.3),_burst:burst};})();
+return {cards,pick:pickCard,rerollOut,busy:()=>busy,levelUp,grab,release,deny,drop,full,tok,hazard,pull,craft,chest,gain,slam:(t,c)=>slam(t,c,.3),_burst:burst};})();
