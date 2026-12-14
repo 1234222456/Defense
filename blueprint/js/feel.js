@@ -162,6 +162,8 @@ function holsterEnd(){if(!hold)return;VS_.remove(hold.g);VX.free(hold.VM);for(co
 function ready(){return T>=raiseAt+.85*tUp;}
 function adsRate(up){return 1/(up?tIn:tOut);}
 /* ---------- 쏠 때마다 (game.js fire 끝에서) ---------- */
+/* 피격: 무기가 아래로 처지고 맞은 쪽 반대로 기울었다 스프링으로 복귀 (fr = 피해/최대 체력, sx = 공격자 좌우 -1~1) */
+function hurt(fr,sx){if(!cur||pl.tp)return;const k=clamp(.55+fr*4,.55,1.5),s=sx>=0?1:-1;sHit(R.py,-3.4*CM*k);sHit(R.pz,1.8*CM*k);sHit(R.rx,-7*DR*k);sHit(R.rz,-s*9*DR*k);sHit(R.ry,-s*4*DR*k);}
 function kick(w,a){if(!w||!cur)return;// 예전 빛 번짐 섬광(GM.flash)은 flashPos 가 화면 밖으로 치움 — GM.flT 는 3인칭 몸(사격 감지)이 읽으므로 그대로 둠
   const gun=w.kind==='gun',c=w._mnt&&C.bip?Object.assign({},C,C.bip):C,ref=gun?(((D.PI[w.body]||{}).a||{rec:3}).rec*D.REC):.5,adsK=pl.ads>.5?.6*((w.base&&w.base.adsRec)||1):1,ads=pl.ads>.5;
   const kA=clamp(a/ref,.3,1.8),kH=kA/adsK;if(T-lastShot>.25)burst=0;const ri=rnd(.85,1.15)*(burst===0&&c.first?c.first:1),hd=gun?null:(HD[w.muz]||HD.proj),kv=kH*ri*(hd?hd.k:1);
@@ -331,4 +333,4 @@ const MT=[0,1,2].map(()=>{const mm=new THREE.Mesh(BX1,new THREE.MeshBasicMateria
 function motes(VM){const on=!!(cur&&cur.perfect&&VM&&!hold);for(let i=0;i<3;i++){const mm=MT[i];if(!on){mm.visible=false;continue;}if(mm.parent!==GM.vmG)GM.vmG.add(mm);mm.visible=true;
   const u=(T*.18+i/3)%1;mm.position.set(.02+Math.sin(T*.7+i*2.1)*.02,-.04+u*.09,-.12-u*.08-i*.03);mm.scale.setScalar(.006*Math.sin(u*Math.PI)+.0005);}}
 function flashPos(o){o.set(0,-99,0);GM.flash.visible=false;}// 옛 스프라이트 섬광은 안 씀 (블록 섬광 FLG 로 바뀜)
-return {apply,kick,flashPos,R,holster,ready,adsRate,dry,overheat,vent,tracer,tp,CL,get cls(){return cid;},get fp(){return fp;},get hands(){return hands;},get spr8(){return spr;}};})();
+return {apply,kick,hurt,flashPos,R,holster,ready,adsRate,dry,overheat,vent,tracer,tp,CL,get cls(){return cid;},get fp(){return fp;},get hands(){return hands;},get spr8(){return spr;}};})();
