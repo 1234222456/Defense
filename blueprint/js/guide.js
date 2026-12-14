@@ -24,7 +24,7 @@ const P=[
  {t:'요새 손보기',img:'fort',l:[
   '<b>기지 도면</b>(H)에서 넓이(한 변 6 · 7 · 8m), 층수(2층 · 3층), 모서리 탑, 안뜰 시설을 바꿔요.',
   '층을 올리면 성 안 경사로로 위층 총안까지 올라가요. 높을수록 치명타가 잘 터져요.',
-  '<b>건설</b>로 벽 · 기둥 · 계단 같은 블록을 직접 놓을 수도 있어요.']},
+  '<b>건설</b>로 벽 · 기둥 · 계단 같은 블록을 직접 놓을 수도 있어요.'],btn:'건설 따라 하기'},
  {t:'조작',img:null,keys:true}];
 const KEYS=[['WASD','이동'],['마우스','조준'],['좌클릭','사격'],['우클릭','정밀 조준'],['R','장전'],['Q','궁극기'],['1~4','무기 바꾸기'],['Tab','작업대'],['H','기지 도면'],['B','건설'],['E','수리 · 문 · 시설'],['G','레이드 시작'],['C','앉기'],['V','3인칭'],['F','원소']];
 const PAD=[['왼쪽 아래 원','이동'],['화면 끌기','조준'],['사격 버튼','사격'],['위쪽 버튼','건설 · 작업대 · 기지 · 메뉴'],['빛나는 버튼','문 · 수리 · 시설']];
@@ -41,12 +41,13 @@ function css(){const s=document.createElement('style');s.textContent=`
 #guide kbd{font:inherit;font-size:12px;min-width:44px;text-align:center;padding:3px 6px;background:#120d16;border:2px solid #4e3a5a;border-bottom-width:4px;color:#fff}
 #guide .gf{display:flex;align-items:center;gap:6px;padding:10px 14px;border-top:2px solid #3a2a44}#guide .gd{display:flex;gap:4px;margin-right:auto}
 #guide .gd button{width:28px;height:28px;font:inherit;font-size:12px;background:#1a1220;color:#9a8ca6;border:2px solid #3a2a44}#guide .gd button.on{color:#fff;border-color:#c89a5a}
-#guide .gf .mb{width:auto;margin:0;padding:6px 16px;min-height:36px}
+#guide .gf .mb{width:auto;margin:0;padding:6px 16px;min-height:36px}#gTut{width:auto;margin:2px 0 0 30px;padding:6px 16px;min-height:36px}#guide .gts{display:block;margin:6px 0 0 30px;font-size:12.5px;color:#ffd890}
 @media (max-height:460px),(max-width:700px){#guide .gb{grid-template-columns:1fr 1.1fr;gap:10px;padding:10px}#guide li{font-size:12.5px;padding-bottom:7px}#guide .gh{padding:6px 12px}#guide .gh h1{font-size:15px}#guide .gf{padding:6px 12px}#guide .gk{grid-template-columns:repeat(2,1fr)}}`;document.head.appendChild(s);}
 function draw(){const p=P[i],T=window.W&&W.TOUCH;
   el.querySelector('.gh h1').textContent=p.t;el.querySelector('.gh span').textContent=(i+1)+' / '+P.length;
   el.querySelector('.gb').innerHTML=p.keys?`<div class="gk">${(T?PAD:KEYS).map(([k,v])=>`<div><kbd>${k}</kbd>${v}</div>`).join('')}</div>`:
-    `<img src="guide/${p.img}.jpg" alt=""><ol>${p.l.map(x=>`<li>${x}</li>`).join('')}</ol>`;
+    `<img src="guide/${p.img}.jpg" alt=""><div><ol>${p.l.map(x=>`<li>${x}</li>`).join('')}</ol>${p.btn&&window.BTUT?`<button class="mb go" id="gTut">${p.btn}</button><small class="gts"></small>`:''}</div>`;
+  {const b=el.querySelector('#gTut');if(b)b.onclick=()=>{const g=window.GM&&GM.G;if(g&&g.phase==='build'){close();BTUT.start();}else{try{localStorage.removeItem('bf_btut');}catch(_){}el.querySelector('.gts').textContent=T?'준비 시간에 건설 버튼을 누르면 시작해요':'준비 시간에 B를 누르면 시작해요';}};}
   el.querySelector('.gd').innerHTML=P.map((_,k)=>`<button class="${k===i?'on':''}" data-k="${k}">${k+1}</button>`).join('');
   el.querySelectorAll('.gd button').forEach(b=>b.onclick=()=>{i=+b.dataset.k;draw();});
   el.querySelector('#gPrev').style.visibility=i?'visible':'hidden';el.querySelector('#gNext').textContent=i<P.length-1?'다음':'시작하기';}
