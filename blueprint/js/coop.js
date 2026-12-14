@@ -31,7 +31,7 @@ function cellRow(i,fall){const v=W.CVOX.get(i);return [i,W.CMAT[i],Math.round(W.
 function worldMsg(){const c=[];for(let i=0;i<W.NC;i++)if(W.CMAT[i])c.push(cellRow(i).slice(0,8));lastBase=JSON.stringify(G.base||null);lastTN='';dirty.clear();return {t:'w',base:G.base||null,cells:c,door:GM.DOOR.open?1:0};}
 function tgt(e){let best=pl.down<=0?pl:null,bd=best?Math.hypot(pl.p.x-e.p.x,pl.p.z-e.p.z):1e9;
   for(const r of C.rem){if(r.down)continue;const d=Math.hypot(r.p.x-e.p.x,r.p.z-e.p.z);if(d<bd){bd=d;best=r;}}return best||pl;}
-function hurt(r,d,src){NET.send(r.id,{t:'hurt',d:Math.round(d*10)/10,s:src?[r2(src.x),r2(src.z)]:null});}
+function hurt(r,d,src,k){NET.send(r.id,{t:'hurt',d:Math.round(d*10)/10,s:src?[r2(src.x),r2(src.z)]:null,k:k||''});}
 function hostSnap(){
   if(JSON.stringify(G.base||null)!==lastBase)NET.bcast(worldMsg());
   if(dirty.size){const c=[];for(const [i,f] of dirty)c.push(cellRow(i,f));dirty.clear();NET.bcast({t:'c',c});}
@@ -85,7 +85,7 @@ function onCli(from,o){
   else if(!C.started)return;
   else if(o.t==='c'){for(const c of o.c)W.netSet(c[0],c[1],c[2],c[3],c[4],c[5],c[6],c[7],c[8]);}
   else if(o.t==='s')onSnap(o);
-  else if(o.t==='hurt'){const s=o.s?{x:o.s[0],z:o.s[1]}:null;W.ro=true;GM.hurtPlayer(o.d,s);}}
+  else if(o.t==='hurt'){const s=o.s?{x:o.s[0],z:o.s[1]}:null;W.ro=true;GM.hurtPlayer(o.d,s,o.k);}}
 
 /* ---------- 공통 ---------- */
 C.tick=dt=>{remFrame(dt);for(const c of CT)VX.tick&&VX.tick(c.mdl,G.time);
