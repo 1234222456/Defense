@@ -233,6 +233,25 @@ function worldtree(P){P.aura='life';const c=P.c;// 세계수 지팡이 — 신�
   P.float({bob:.03,spd:1.5},()=>{P.fill(-.09,1.4,-.09,.09,1.7,.09,facet(0,1.55,0,.08,.13,'emerald'));P.ell(0,1.55,0,.028,.045,.028,'life');});P.glow(0,1.55,0,'life',.9);
   P.float({spin:'y',spd:.8,at:[0,0,0]},()=>{for(let i=0;i<10;i++){const a=i*.628,r=.3,lx=Math.cos(a)*r,lz=Math.sin(a)*r,ly=1.5+Math.sin(i*1.9)*.08;
     P.fill(lx-.025,ly-.01,lz-.025,lx+.025,ly+.01,lz+.025,(px,py,pz)=>{const u=(px-lx)*Math.cos(a)+(pz-lz)*Math.sin(a),v=-(px-lx)*Math.sin(a)+(pz-lz)*Math.cos(a);return Math.abs(u)<.022&&Math.abs(v)<.01*(1-(u/.022)**2)+c*.3&&Math.abs(py-ly)<c?(i%3?['leaf2',null,11]:'life'):null;});}});}
+/* 별빛 완드 — 신화 (완드 5단계). 손잡이 = 'wood'(몸통 재료로 바뀜) + 금 나선 상감, 은실 감은 자루, 금 갈퀴 위에 떠 있는 결정 'gemB'(룬 재료로 바뀜),
+   뒤에 금 초승달, 둘레를 도는 룬 고리와 별 셋 */
+function starwand(P){P.aura='arcane';const c=P.c,Y=.335;
+  const star=(x,y,z,s,m)=>P.fill(x-s,y-s,z-s,x+s,y+s,z+s,(px,py,pz)=>{const u=Math.abs(px-x)/s,v=Math.abs(py-y)/s,w=Math.abs(pz-z)/s;return Math.sqrt(u)+Math.sqrt(v)<1&&w<.35?[m,null,u+v<.35?13:10]:null;});
+  P.cyl('y',0,0,0,.022,.006,.028,'gold',null,0,(y,an)=>['gold',null,Math.round(an*6/Math.PI)%2?9:13]);
+  P.fill(-.015,-.014,-.015,.015,.012,.015,facet(0,-.001,0,.014,.014,'gemB'));
+  P.cyl('y',0,0,0,.0175,.028,.13,'wood',null,0,(y,an,d)=>{const h=((an/(Math.PI*2)+y*26)%1+1)%1;return d>.0175-c*1.6&&h<.13?['gold',null,12]:['wood',null,S8(8+2*Math.sin(an*5+y*80))];});
+  for(const y of [.028,.124])P.cyl('y',0,0,0,.0215,y,y+.008,'gold');
+  P.cyl('y',0,0,0,.025,.134,.148,'gold',null,0,(y,an)=>['gold',null,Math.round(an*8/Math.PI)%2?10:13]);
+  for(let i=0;i<6;i++){const a=i*Math.PI/3;P.ell(Math.cos(a)*.025,.141,Math.sin(a)*.025,.0045,.0045,.0045,i%2?'gemR':'gemB');}
+  for(let i=0;i<7;i++){const y0=.148+i*.0175;P.cyl('y',0,0,0,.0145-i*.0006,y0,y0+.019,'wood');}
+  {const pts=[];for(let i=0;i<=56;i++){const y=.15+i*.118/56,a=i*.62,r=.0152-i*.00007;pts.push([Math.cos(a)*r,y,Math.sin(a)*r]);}P.path(pts,.0021,'silver');}
+  P.cyl('y',0,0,0,.016,.268,.282,'gold',null,0,(y,an)=>['gold',null,Math.round(an*4/Math.PI)%2?9:12]);
+  for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4,q=(r,y)=>[Math.cos(a)*r,y,Math.sin(a)*r];P.path([q(.012,.28),q(.03,.297),q(.034,.322),q(.022,.346)],.0034,'gold');P.ell(...q(.021,.348),.004,.004,.004,'holy');}
+  P.fill(-.068,.27,-.0055,.068,.40,.0055,(x,y,z)=>{const dy=y-Y,r1=Math.hypot(x,dy),r2=Math.hypot(x-.017,dy-.005);if(r1>.062||r2<.054)return null;return ['gold',null,Math.abs(z)<c*1.2?13:9];});
+  star(-.044,Y+.042,0,.009,'holy');star(-.05,Y-.03,0,.006,'holy');
+  P.float({bob:.007,spd:2},()=>{P.fill(-.03,.288,-.03,.03,.384,.03,facet(0,Y,0,.026,.046,'gemB'));P.ell(0,Y,0,.008,.015,.008,'arcane');});
+  P.glow(0,Y,0,'arcane',.28);
+  P.float({spin:'y',spd:1.6,at:[0,0,0]},()=>{P.cyl('y',0,0,0,.05,Y-.0015,Y+.0015,'rune',null,.0465);for(let i=0;i<3;i++){const a=i*2.094;star(Math.cos(a)*.05,Y,Math.sin(a)*.05,.008,'holy');}});}
 function headScale(P,hx,hs,hy){if(hs===1||P._hs)return;P._hs=1;const Y=y=>hy+(y-hy)*hs,inH=(x,y,z)=>y>=hy-.02&&Math.abs(x)<.2&&Math.abs(z)<.3,o={box:P.box,ell:P.ell,cyl:P.cyl,seg:P.seg,glow:P.glow};
   P.box=(x0,y0,z0,x1,y1,z1,...r)=>inH((x0+x1)/2,(y0+y1)/2,(z0+z1)/2)?o.box(x0*hx,Y(y0),z0*hs,x1*hx,Y(y1),z1*hs,...r):o.box(x0,y0,z0,x1,y1,z1,...r);
   P.ell=(cx,cy,cz,rx,ry,rz,...r)=>inH(cx,cy,cz)?o.ell(cx*hx,Y(cy),cz*hs,rx*hx,ry*hs,rz*hs,...r):o.ell(cx,cy,cz,rx,ry,rz,...r);
@@ -486,5 +505,5 @@ function Stage(canvas,opt){
     R.render(S,C);};
   return st;}
 return {V3,lerp,clamp,rr,TIER,PAL,MATS,MI,ALB,EM,MT,L,SUN,amb,tm,Painter,S8,grain,damask,orn,checker,facet,mesh,round1,
- pistol,smg,rifle,lmg,rotary,wand,staff,estaff,scepter,worldtree,ragnarok,human,sword,cape,heroM,adventurer,knight,priest,archer,mage,dwarf,ladder,paladin,warrior,heroMage,saint,rogue,
+ pistol,smg,rifle,lmg,rotary,wand,staff,estaff,scepter,worldtree,starwand,ragnarok,human,sword,cape,heroM,adventurer,knight,priest,archer,mage,dwarf,ladder,paladin,warrior,heroMage,saint,rogue,
  mkTex,gtex,sqtex,ringtex,BG,emCol,mtl,cubeG,build,animate,drop,fitExt,Stage};})();
