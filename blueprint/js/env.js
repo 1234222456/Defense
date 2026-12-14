@@ -24,19 +24,19 @@ function windMat(tree){const m=W.vmat.clone();m.color=W.vmat.color;// 색 공유
   m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,WU);sh.vertexShader=WGL+(tree?'attribute float aWW;\n':'')+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n'+(tree?TREEV:GRASSV));};
   m.customProgramCacheKey=()=>tree?'windT':'windG';return m;}
 /* ---------- 언덕: 44m부터 솟는 분지, 길 자리는 골짜기 ---------- */
-const HR=TOUCH?88:100;
-function hillH(x,z){const r=Math.hypot(x,z);if(r<50)return 0;const rd=roadDist(x,z),pass=sst(3.5,13,rd);
-  const base=sst(52,82,r)*(2+7*fbm(x/22+9,z/22,3))+sst(74,100,r)*7*vn(x/12,z/12,8);return Math.max(0,Math.floor(base*pass));}
+const HR=TOUCH?112:120;// 평지를 50 → 86m로 넓힘 (보급 상자 거리 2배), 언덕 띠 두께는 그대로
+function hillH(x,z){const r=Math.hypot(x,z);if(r<86)return 0;const rd=roadDist(x,z),pass=sst(3.5,13,rd);
+  const base=sst(88,110,r)*(2+7*fbm(x/22+9,z/22,3))+sst(104,120,r)*7*vn(x/12,z/12,8);return Math.max(0,Math.floor(base*pass));}
 const HM=new Map(),hk=(x,z)=>x*1000+z,Hget=(x,z)=>{const k=hk(x,z);let v=HM.get(k);if(v===undefined){v=hillH(x+.5,z+.5);HM.set(k,v);}return v;};
 {const OFF=3000,list=[],pos=[],c=[];
-  for(let z=-HR;z<HR;z++)for(let x=-HR;x<HR;x++){const r=Math.hypot(x,z);if(r<49||r>HR)continue;const h=Hget(x,z);if(!h)continue;
+  for(let z=-HR;z<HR;z++)for(let x=-HR;x<HR;x++){const r=Math.hypot(x,z);if(r<85||r>HR)continue;const h=Hget(x,z);if(!h)continue;
     const lo=Math.min(Hget(x+1,z),Hget(x-1,z),Hget(x,z+1),Hget(x,z-1));for(let y=Math.max(0,lo-1);y<h;y++)list.push([x+OFF,y,z+OFF]);}
   const get=(x,y,z)=>{x-=OFF;z-=OFF;if(y<0)return 1;const h=Hget(x,z);if(y>=h)return 0;const d=h-1-y,p=fbm(x/14,z/14,4);
     if(d===0){const m=p>.7?'grassA':p<.45?'moss':'grass',n=fbm(x/5,z/5,5)*.8+hb(x,z,5)*.2;return MI[m]*4+(n>.66?3:n>.5?2:n>.34?1:0)+1;}
     if(d<=1)return MI.dirt*4+(hb(x,y,z)>.5?1:0)+1;return MI.cliff*4+((y+((hb(x>>2,0,z>>2)*3)|0))%3)+1;};
   emitFaces(get,0,0,0,0,0,0,(x,y,z)=>[x-OFF,y-.02,z-OFF],false,pos,c,list);S.add(new THREE.Mesh(mkGeo(pos,c),W.vmat));}
 /* ---------- 풀밭 텍스처 (112m, 1/8m 도트) ---------- */
-const GW=112,TX=.125,GN=GW/TX;
+const GW=180,TX=.125,GN=GW/TX;
 {const cv=document.createElement('canvas');cv.width=cv.height=GN;const x=cv.getContext('2d'),im=x.createImageData(GN,GN),d=im.data;
   const P={};for(const m of ['grass','grassA','moss','dirt','rock','stone','mortar','petal'])P[m]=[0,1,2,3].map(t=>col(m,t));
   for(let py=0;py<GN;py++)for(let px=0;px<GN;px++){const wx=(px+.5)*TX-GW/2,wz=(py+.5)*TX-GW/2,h=hb(px,py,2),ax=Math.abs(wx),az=Math.abs(wz);let c;
@@ -86,7 +86,7 @@ const f0=W.flush;W.flush=ms=>{if(W.dirty.size)shDirty=true;return f0(ms);};
   const groundY=(wx,wz)=>Hget(Math.floor(wx),Math.floor(wz))*6;
   const free=(wx,wz,pad)=>roadDist(wx,wz)>pad&&!(Math.abs(wx)<15&&Math.abs(wz)<15);
   // 숲 덩어리: 몇 군데에 모아 심고, 언덕 위에도
-  const NT=TOUCH?44:80;const groves=[];for(let g=0;g<9;g++){const a=rr()*6.283,d=24+rr()*30;groves.push([Math.cos(a)*d,Math.sin(a)*d]);}
+  const NT=TOUCH?44:80;const groves=[];for(let g=0;g<9;g++){const a=rr()*6.283,d=24+rr()*56;groves.push([Math.cos(a)*d,Math.sin(a)*d]);}
   for(let k=0,n=0;k<3000&&n<NT;k++){const gv=groves[(rr()*groves.length)|0],wx=gv[0]+(rr()-.5)*14,wz=gv[1]+(rr()-.5)*14;if(Math.hypot(wx,wz)>HR-6||!free(wx,wz,3.4))continue;n++;
     const cx=Math.round(wx*6),cz=Math.round(wz*6),y0=groundY(wx,wz);rr()<.45?pine(cx,y0,cz):oak(cx,y0,cz,rr()<.35);}
   for(let k=0,n=0;k<1500&&n<(TOUCH?22:40);k++){const a=rr()*6.283,d=16+rr()*32,wx=Math.cos(a)*d,wz=Math.sin(a)*d;if(!free(wx,wz,2.2))continue;n++;bush(Math.round(wx*6),groundY(wx,wz),Math.round(wz*6));}
@@ -161,9 +161,9 @@ const dM=new THREE.ShaderMaterial({uniforms:{uPx:{value:1}},vertexColors:true,tr
 {const p=new THREE.Points(dG,dM);p.frustumCulled=false;S.add(p);}
 function moteSpawn(i,cp){const a=rr()*6.283,r=1.5+rr()*8.5;dP[i*3]=cp.x+Math.cos(a)*r;dP[i*3+1]=Math.max(.3,cp.y-1.2+rr()*2.8);dP[i*3+2]=cp.z+Math.sin(a)*r;dT[i]=0;dL[i]=4+rr()*3;
   dV[i*3]=(rr()-.5)*.08+WD.x*.03;dV[i*3+1]=(rr()-.5)*.08-.01;dV[i*3+2]=(rr()-.5)*.08+WD.y*.03;let tc=false;for(const t of TORCH){const g=t.g&&t.g.position;if(g&&Math.abs(g.x-dP[i*3])+Math.abs(g.z-dP[i*3+2])<3){tc=true;break;}}
-  dC[i*3]=tc?.878:.902;dC[i*3+1]=tc?.627:.839;dC[i*3+2]=tc?.439:.69;}
+  dC[i*3]=tc?.878:.902;dC[i*3+1]=tc?.627:.839;dC[i*3+2]=tc?.439:.69;if(!tc&&(window.SMOGL||0)>.3){dC[i*3]=.6;dC[i*3+1]=.62;dC[i*3+2]=.4;}}
 /* ---------- 노을 빛 (A06): 레이드 시작 2초에 걸쳐 주변광 −8% · 안개 +10%, 끝나면 4초에 복귀 · 보스 3초에 #5B4A66 · 판이 갈수록 골든아워 → 블루아워 ---------- */
-const F0={c:S.fog.color.clone(),n:S.fog.near,f:S.fog.far},BLUE=new THREE.Color('#3E4A6B'),BOSSC=new THREE.Color('#5B4A66');
+const F0={c:S.fog.color.clone(),n:S.fog.near,f:S.fog.far},BLUE=new THREE.Color('#3E4A6B'),BOSSC=new THREE.Color('#5B4A66'),SMOG=new THREE.Color('#3a3a22');let smL=0,smEl=null;
 const CO={p:0,v:0,tint:0,sh:0,smk:0,cd:0};let fPh=0,clothT=0,raidL=0,bossL=0,bossT=0,bossOn=false,cPh=0;const tv=new V3();
 function coreHit(){if(CO.cd>0)return;CO.cd=.1;CO.p=.03;CO.v=0;CO.tint=.06;CO.sh=.12;const G=window.GM&&GM.G,hk=G?G.core.hp/G.core.max:1;
   if(hk<.67&&hk>=.34){tv.set((rr()-.5)*1.6,2.4,(rr()-.5)*1.6);W.debris(tv,new V3((rr()-.5)*2,1.5,(rr()-.5)*2),.08,[.42,.38,.35],1.2,14);}}
@@ -173,13 +173,15 @@ function tickAmb(dt,time){const gm=window.GM,G=gm&&gm.G,mt=G&&G.time?G.time:time
   if((clothT-=dt)<=0){clothT=2;scanCloth();}
   const raid=!!G&&G.phase==='raid';raidL=clamp(raidL+(raid?dt/2:-dt/4),0,1);if((bossT-=dt)<=0){bossT=.5;bossOn=!!(gm&&gm.EN&&gm.EN.some(e=>!e.dead&&e.boss));}bossL=clamp(bossL+(bossOn?dt:-dt)/3,0,1);
   const rk=sst(0,1,raidL),bk=sst(0,1,bossL),mp=G&&window.D&&D.MAXW?clamp((G.wave-1)/Math.max(1,D.MAXW-1),0,1):0;
-  W.vmat.color.setScalar(1-.08*rk-.06*mp);S.fog.near=F0.n*(1-.1*rk);S.fog.far=F0.f*(1-.1*rk);S.fog.color.copy(F0.c).lerp(BLUE,.35*mp).lerp(BOSSC,.6*bk);
+  {const po=gm&&gm.pl,on=!!(po&&po.out&&G&&G.phase!=='menu'&&G.phase!=='over'),tg=on?.75+.25*Math.min(1,(po.outT||0)/30):0;smL+=(tg-smL)*Math.min(1,dt*(on?1.2:2));window.SMOGL=smL;
+   if(!smEl)smEl=document.getElementById('smog');if(smEl){const o=smL.toFixed(3);if(smEl.style.opacity!==o)smEl.style.opacity=o;}}
+  W.vmat.color.setScalar(1-.08*rk-.06*mp-.3*smL);S.fog.near=F0.n*(1-.1*rk)*(1-.85*smL);S.fog.far=F0.f*(1-.1*rk)*(1-.6*smL);S.fog.color.copy(F0.c).lerp(BLUE,.35*mp).lerp(BOSSC,.6*bk).lerp(SMOG,.85*smL);
   if(G&&G.core){const hk=clamp(G.core.hp/G.core.max,0,1);cPh=(cPh+6.2832*(hk>.67?.25:hk>.34?.4:1)*dt)%6.2832;CO.cd-=dt;CO.v+=(-400*CO.p-20*CO.v)*dt;CO.p+=CO.v*dt;CO.tint-=dt;CO.sh-=dt;
     const u=VU.uCo.value;u.x=.05*Math.sin(cPh);u.y=CO.p;if(CO.sh>0){u.z=(rr()*2-1)*.02;u.w=(rr()*2-1)*.02;}else u.z=u.w=0;VU.uCo2.value.set(CO.tint>0?.35:0,hk<.34?.4:0,0,0);
     if(hk<.34&&G.phase!=='menu'){CO.smk+=dt*2;while(CO.smk>=1){CO.smk--;tv.set((rr()-.5)*1.4,2.3,(rr()-.5)*1.4);W.debris(tv,new V3((rr()-.5)*.2,.4,(rr()-.5)*.2),.1,[.35,.31,.27],1.2,-.3);}}}
   const cp=W.cam.position;dM.uniforms.uPx.value=W.R.getPixelRatio();
   for(let i=0;i<DN;i++){dT[i]+=dt;const dx=dP[i*3]-cp.x,dz=dP[i*3+2]-cp.z,dd=Math.hypot(dx,dz);if(dT[i]>=dL[i]||dd>12||!dL[i]){moteSpawn(i,cp);continue;}
-    dP[i*3]+=dV[i*3]*dt;dP[i*3+1]+=dV[i*3+1]*dt;dP[i*3+2]+=dV[i*3+2]*dt;dA[i]=.35*(.5-.5*Math.cos(6.2832*dT[i]/dL[i]))*(1-sst(9,12,dd));}
+    dP[i*3]+=dV[i*3]*dt;dP[i*3+1]+=dV[i*3+1]*dt;dP[i*3+2]+=dV[i*3+2]*dt;dA[i]=.35*(1+1.4*(window.SMOGL||0))*(.5-.5*Math.cos(6.2832*dT[i]/dL[i]))*(1-sst(9,12,dd));}
   dG.attributes.position.needsUpdate=true;dG.attributes.aA.needsUpdate=true;dG.attributes.color.needsUpdate=true;}
 /* ---------- 횃불: 탑 꼭대기 칸에 붙음 (칸이 사라지면 같이 꺼짐) ---------- */
 const TORCH=[];
