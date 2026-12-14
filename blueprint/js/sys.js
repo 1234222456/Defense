@@ -89,7 +89,8 @@ function giveMythic(){const V=G.meta.vault,g=GM.leanCount('gun'),m=GM.leanCount(
   const w=x=>{const l=D.PI[x.st.parts[0]].line;return (l==='gun'?g:m)+3+Math.random()*4;};sets.sort((a,b)=>w(b)-w(a));const pk=sets[0],id=pk.free[Math.floor(Math.random()*pk.free.length)];V.push({id,set:pk.st.id});saveMeta();
   const n=V.filter(v=>v.set===pk.st.id).length;toast(`신화 미완 도면: ${D.PI[id].n} — 「${pk.st.n}」 ${n}/3 (영구 보관함)`);return D.PI[id].n;}
 function procLevels(dt){if(G.pause||lvQ<=0)return;if(slowT<=0&&!G.levelSlow){G.levelSlow=1;slowT=.35;return;}
-  if(slowT>0){slowT-=dt;HFX.lv(1-slowT/.35);if(slowT>0)return;}HFX.lv(-1);G.levelSlow=0;// 시간 1→0.1 감속 램프 0.35초 (실제 시간) → 카드 멈춤lvQ--;window.FX&&FX.levelUp();
+  if(slowT>0){slowT-=dt;HFX.lv(1-slowT/.35);if(slowT>0)return;}HFX.lv(-1);G.levelSlow=0;// 시간 1→0.1 감속 램프 0.35초 (실제 시간) → 카드 멈춤
+  lvQ--;window.FX&&FX.levelUp();
   showCards(pick3(),'레벨 업! Lv '+G.lv,applyCard,true);}
 /* ---------- 상자 (엘리트·보스): 룰렛 1.5초 → 카드 강화 1/3/5장 ---------- */
 function chest(t){G.pause++;const el=$('chest');el.style.display='flex';const r=Math.random(),n=t>=5?5:r<.7?1:r<.95?3:5,box=$('chRoll');let k=0;const opts=[1,3,5];
@@ -194,7 +195,7 @@ function updUlt(dt){if(!ULT)return;const U=ULT,u=U.u,X=GM.MFX,D_=U.data;U.t+=dt;
   function end(){if(D_.bar)X.vmOff(D_.bar);if(D_.rg)X.vmOff(D_.rg);if(D_.pods)X.vmPodsOff(D_.pods);if(D_.list)for(const e of D_.list){e._ut=0;e._uf=0;}ultLines(null);ULT=null;vig.style.opacity=0;}}
 /* ---------- 입력 ---------- */
 const cv=$('c');let started=false;
-let lockFail=0;const lockErr=()=>{if(++lockFail>=3)GM.freeLook=true;else toast('화면을 한 번 더 클릭하면 마우스가 잡혀요');};/* 잠금 실패 1~2번은 다시 시도 (Esc 직후 1초는 크롬이 거부) */function lock(){if(HS.includes('shot')||TOUCH||GM.freeLook)return;if(!cv.requestPointerLock){GM.freeLook=true;return;}try{const r=cv.requestPointerLock({unadjustedMovement:true});if(r&&r.catch)r.catch(e=>{if(e&&e.name==='NotSupportedError'){try{const r2=cv.requestPointerLock();if(r2&&r2.catch)r2.catch(lockErr);}catch(e2){lockErr();}}else lockErr();});}catch(e){lockErr();}}document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===cv)lockFail=0;});
+let lockFail=0;const lockErr=()=>{if(++lockFail>=3)GM.freeLook=true;else toast('화면을 한 번 더 클릭하면 마우스가 잡혀요');};/* 잠금 실패 1~2번은 다시 시도 (Esc 직후 1초는 크롬이 거부) */function lock(){if(HS.includes('shot')||TOUCH)return;if(!G.opts.lock||lockFail>=3){GM.freeLook=true;return;}GM.freeLook=false;if(!cv.requestPointerLock){GM.freeLook=true;return;}try{const r=cv.requestPointerLock({unadjustedMovement:true});if(r&&r.catch)r.catch(e=>{if(e&&e.name==='NotSupportedError'){try{const r2=cv.requestPointerLock();if(r2&&r2.catch)r2.catch(lockErr);}catch(e2){lockErr();}}else lockErr();});}catch(e){lockErr();}}document.addEventListener('pointerlockchange',()=>{if(document.pointerLockElement===cv)lockFail=0;});
 
 const inGame=()=>started&&G.phase!=='menu'&&G.phase!=='over'&&!G.pause&&!Bench.isOpen()&&!document.querySelector('.pan.open');
 cv.addEventListener('click',()=>{if(inGame()&&document.pointerLockElement!==cv)lock();});
@@ -273,10 +274,10 @@ function vault(){const V=G.meta.vault;$('vBody').innerHTML=D.SETS.map(st=>`<div 
 function optPanel(){const o=G.opts;$('oBody').innerHTML=`<label>화면 흔들림 <input type="range" id="oShake" min="0" max="1" step=".1" value="${+o.shake||0}"></label><label><input type="checkbox" id="oCalm" ${o.calm?'checked':''}> 움직임 줄이기 (흔들림·킥·기울임·시야각 펀치 끔)</label><label>피해 숫자 <select id="oNums"><option value="0">끄기</option><option value="1">떠오름</option><option value="2">누적</option></select></label>
   <label>이펙트 강도 <select id="oFx"><option value="1">100%</option><option value=".5">50%</option><option value="0">0%</option></select></label>
   <label>화질 <select id="oQ"><option value="auto">자동</option>${W.QS.map((q,i)=>`<option value="${i}">${q[0]}</option>`).join('')}</select></label>
-  <label>감도 <input type="range" id="oSens" min=".4" max="2" step=".1" value="${o.sens||1}"></label>${TOUCH?`<label><input type="checkbox" id="oAuto" ${o.autofire?'checked':''}> 자동 사격 (조준선에 적이 있으면)</label>`:''}`;
+  <label>감도 <input type="range" id="oSens" min=".4" max="2" step=".1" value="${o.sens||1}"></label>${TOUCH?'':`<label><input type="checkbox" id="oLock" ${o.lock?'checked':''}> 마우스를 게임 화면에 잡기 (Esc로 풂)</label>`}${TOUCH?`<label><input type="checkbox" id="oAuto" ${o.autofire?'checked':''}> 자동 사격 (조준선에 적이 있으면)</label>`:''}`;
   $('oFx').value=String(o.fx);$('oQ').value=W.qMode==='auto'?'auto':String(W.qLv);
   $('oShake').oninput=e=>o.shake=+e.target.value;$('oCalm').onchange=e=>o.calm=e.target.checked?1:0;$('oNums').value=String(o.nums|0);$('oNums').onchange=e=>o.nums=+e.target.value;$('oFx').onchange=e=>{o.fx=+e.target.value;W.fxMul=o.fx;};$('oSens').oninput=e=>o.sens=+e.target.value;
-  $('oQ').onchange=e=>{if(e.target.value==='auto'){W.qMode='auto';}else{W.qMode='man';W.qLv=+e.target.value;}};if($('oAuto'))$('oAuto').onchange=e=>o.autofire=e.target.checked?1:0;}
+  $('oQ').onchange=e=>{if(e.target.value==='auto'){W.qMode='auto';}else{W.qMode='man';W.qLv=+e.target.value;}};if($('oAuto'))$('oAuto').onchange=e=>o.autofire=e.target.checked?1:0;if($('oLock'))$('oLock').onchange=e=>{o.lock=e.target.checked?1:0;GM.freeLook=!o.lock;if(!o.lock&&document.pointerLockElement)document.exitPointerLock();};}
 /* 판 끝: 잉크 = 도달 웨이브×5 + 보스 50 + 퍼펙트 2, 승리 ×1.5 (기획서 13장) */
 function gameOver(win){if(G.phase==='over')return;G.phase='over';G.won=win;LS.removeItem('bf_run');let ink=G.wave*5+G.stats.bossKills*50+(G.stats.star3||0)*2;if(win)ink=Math.round(ink*1.5);
   const cx=codexPay();G.meta.ink+=ink;G.meta.best=Math.max(G.meta.best,G.wave);G.meta.runs++;saveMeta();openPan('over');
