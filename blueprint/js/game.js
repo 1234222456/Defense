@@ -19,8 +19,8 @@ function hitP(p,h){const r=.26,x0=Math.floor((p.x-r)/F)+W.OX,x1=Math.floor((p.x+
 function unstick(p){if(!hitP(p))return;const o=p.clone();for(let r=.25;r<4;r+=.25)for(let a=0;a<16;a++){p.set(o.x+Math.cos(a*.3927)*r,o.y,o.z+Math.sin(a*.3927)*r);if(!hitP(p))return;}p.copy(o);}
 function moveP(dx,dy,dz){const p=pl.p;unstick(p);for(const [ax,d] of [['x',dx],['z',dz]]){if(!d)continue;p[ax]+=d;if(!hitP(p))continue;const oy=p.y;let ok=false;if(pl.gr)for(let k=1;k<=3;k++){p.y=oy+k*F;if(!hitP(p)){ok=true;break;}}if(!ok){p.y=oy;p[ax]-=d;}}
   pl.gr=false;p.y+=dy;if(hitP(p)){if(dy<0){p.y=(Math.floor(p.y/F)+1)*F;pl.gr=true;}else p.y-=dy;pl.vy=0;}
-  p.x=clamp(p.x,-38,38);p.z=clamp(p.z,-38,38);if(p.y<0){p.y=0;pl.vy=0;pl.gr=true;}}
-function hurtPlayer(d,src){if(pl.down>0||G.phase==='menu')return;const d0=d;if(chan){chan=null;UI().toast('맞아서 상자 열기가 끊겼어요');}
+  {const R=Math.hypot(p.x,p.z);if(R>84){p.x*=84/R;p.z*=84/R;}}/* 평지 반경 86m 안 (상자 최대 72m) */if(p.y<0){p.y=0;pl.vy=0;pl.gr=true;}}
+function hurtPlayer(d,src,k){if(pl.down>0||G.phase==='menu')return;if(pl.out)d*=k==='m'?D.AIR.dmgM:D.AIR.dmgR;/* 성 밖: 근접 1.5배, 원거리(투사체, 폭발) 2배 */const d0=d;if(chan){chan=null;UI().toast('맞아서 상자 열기가 끊겼어요');}
   if(src&&!pl.out){const o=new V3(src.x,1.2,src.z),t=new V3(pl.p.x,pl.p.y+1.1,pl.p.z),v=t.clone().sub(o),L=v.length();if(L>1.6){v.divideScalar(L);const h=W.rayGrid(o,v,L-.4);if(h&&!h.ground&&W.inC(h.cx,h.cy,h.cz)){const ci=W.ci(h.cx,h.cy,h.cz),m=W.CMATS[W.CMAT[ci]];if(m&&m!=='core'){const ab=d*AG.cover;d-=ab;hitStruct(h.cx,h.cy,h.cz,ab*AG.wallX,'phys');if(!G.coverTip){G.coverTip=1;UI().toast('엄폐 — 성벽이 피해 절반을 대신 받아요 (성벽이 닳아요)');}}}}}
   pl.hp-=d;pl.hurtT=0;HFX.hurt(d,src,d0-d);if(pl.hp<=0){pl.hp=0;pl.down=5;UI().banner('쓰러짐 — 5초 뒤 코어 옆에서 일어나요','#e05a48');}}
 /* ---------- 무기 ---------- */
@@ -378,7 +378,7 @@ function pickTunnelTarget(){const C=[];for(let z=0;z<NZ;z+=1)for(let x=0;x<NX;x+
 const enBox=e=>{const h=e.type==='catapult'?2.2:e.type==='tower'?6.4:e.type==='dwarf'?1.3:1.85,w=e.type==='catapult'?1.1:e.type==='tower'?1:.32;return {h:h*e.sc,w:w*e.sc};};
 function wardNear(e){for(const o of EN)if(!o.dead&&o.type==='mage'&&o!==e&&o.p.distanceTo(e.p)<4)return o;return null;}// 결계를 친 술사 (막이 맞으면 손이 밀림 — eanim.js)
 /* 피해: 정면 −50% (기사) · 결계 −50% (마법) · 원소 연계 · 치명타 · 숫자 */
-function dmgEnemy(e,amt,o){if(e.dead||e.st==='tunnel')return 0;if(e.guard&&G.phase!=='raid'){if(!(e.gTip>G.time)){e.gTip=G.time+1;UI().num(e.p.clone().setY(e.y+2.2),'무적','ar');}HFX.blocked(o);return 0;}/* 경비: 준비 시간엔 무적 */o=o||{};let a=amt;const ty=o.type||'phys';
+function dmgEnemy(e,amt,o){if(e.dead||e.st==='tunnel')return 0;if(e.guard&&G.phase!=='raid'){if(!(e.gTip>G.time)){e.gTip=G.time+1;UI().num(e.p.clone().setY(e.y+2.2),'무적','ar');}HFX.blocked(o);return 0;}/* 경비: 준비 시간엔 무적 */if(e.guard&&e.guard.n)provoke(e.guard.n);o=o||{};let a=amt;const ty=o.type||'phys';
   if(e.markU>G.time)a*=1.1;// 레이저 표식: 받는 피해 +10%
   if(e.def.front&&o.dir&&!o.ignFront){const f=new V3(Math.sin(e.yaw),0,Math.cos(e.yaw)),d=o.dir.clone().setY(0).normalize();if(f.dot(d)<-.5)a*=e.def.front;}
   if(['magic','fire','ice','light'].includes(ty)){const wm=e.type==='mage'?e:wardNear(e);if(wm){a*=.5;wm.wardK=.12;}}
@@ -393,9 +393,9 @@ function steam(e){e.frozen=0;e.chill=0;e._shd=1;const c=e.p.clone().setY(e.y+1);
   for(const n of EN)if(!n.dead&&n.p.distanceTo(e.p)<3){n.wet=3;if(n!==e)dmgEnemy(n,60*(1+.25*card('combo')),{type:'magic'});}e.wet=3;}
 function kill(e,d,o){if(e.dead)return;e.dead=true;G.stats.kills++;
   {const dd=d.clone().setY(0);if(dd.lengthSq()<1e-4)dd.set(0,0,1);dd.normalize();DYING.push(EA.die(e,dd,o));}// 쓰러짐 → 팔다리 분리 → 복셀 (eanim.js)if(e.boss){UI().bossBar(e,false);G.stats.bossKills++;HFX.bossKill(e);}
-  const xpg=(e.def.cost||1)+(e.elite?10:0)+(e.boss?50:0);gainXP(xpg);G.ultG=Math.min(1,G.ultG+(e.elite||e.boss?.1:.02));SND.kill();
+  const xpg=(e.def.xp||e.def.cost||1)+(e.elite?10:0)+(e.boss?50:0);if(e.beam){S.remove(e.beam);e.beam=null;}if(e.def.runner)supplyDrop(e);if(e.def.guardOnly)dropMat(e.p,2,e.def.drop);gainXP(xpg);G.ultG=Math.min(1,G.ultG+(e.elite||e.boss?.1:.02));SND.kill();
   if(e.elite||e.def.siege)HFX.trauma(.08,'kill');// 대형 처치만 흔들림 (일반 처치 정지는 hitE에서 맞은 적만)
-  const pc=.35+.05*card('magnet');if(Math.random()<pc||e.elite)dropMat(e.p,e.elite?3:1);
+  const pc=.30+.05*card('magnet');if(!e.def.runner&&(Math.random()<pc||e.elite))dropMat(e.p,e.elite?3:1,e.def.drop);// 적 특성별 재료 1개
   if(e.elite||e.boss)PICK.push(mkChest(e.p,e.boss?5:Math.random()<.08?4:2));}
 const DYING=[];
 // 복셀 터짐: 층마다 제 위치(떨어져 나간 팔다리 포함)에서 반구 방향 2~5m/s · 0.4~0.8초 · 원래 색, 최대 40개 (refs (14))
@@ -414,31 +414,48 @@ function pickMatType(){const r=Math.random();if(r<.62)return r<.28?'wood':r<.5?'
    0.35초 뒤 3m 안이면 25m/s²로 최대 10m/s(0.3m 위로 휨), 0.6m 안에서 100ms 줄며 HUD로 날아감. 무광 그림자 원판은 높이 따라 작아짐 */
 const pickG=new THREE.BoxGeometry(.16,.16,.16),PSH=new THREE.InstancedMesh(new THREE.CircleGeometry(.12,10).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x140c14,transparent:true,opacity:.3,depthWrite:false}),96),PO=new THREE.Object3D();
 PSH.count=0;PSH.frustumCulled=false;PSH.renderOrder=-1;S.add(PSH);let colT=0;
-function dropMat(p,n){for(let i=0;i<n;i++){const m=pickMatType(),c=new THREE.Color(D.MAT[m].p[2]),mesh=new THREE.Mesh(pickG,new THREE.MeshBasicMaterial({color:c}));mesh.position.set(p.x,Math.max(.3,p.y+.4),p.z);S.add(mesh);
-  const a=Math.random()*6.283,h=rnd(.8,1.5);PICK.push({kind:'mat',m,mesh,amt:1+(Math.random()<.3?1:0),t:0,v:new V3(Math.cos(a)*h,3.5,Math.sin(a)*h),st:0,bn:0,sq:0,f:1+Math.random()*.15,c:0});}}
+/* 적 특성별 재료: 특성 목록에서 하나, 강철·구리·마정석·룬은 웨이브 따라 상위 재료로 오를 확률 (기존 고급 확률과 같음) */
+function traitMat(pool){const m=pool[(Math.random()*pool.length)|0],hi=Math.random()<.12+Math.min(.13,D.waveP(G.wave)*.01);if(!hi)return m;if(m==='steel'||m==='copper')return Math.random()<.5?'titan':'tung';if(m==='mana'||m==='rune')return 'starw';return m;}
+function dropMat(p,n,pool){for(let i=0;i<n;i++){const m=pool&&pool.length?traitMat(pool):pickMatType();dropOne(p,m,pool?1:1+(Math.random()<.3?1:0));}}
+function dropOne(p,m,amt,keep){const c=new THREE.Color(D.MAT[m].p[2]),mesh=new THREE.Mesh(pickG,new THREE.MeshBasicMaterial({color:c}));mesh.position.set(p.x,Math.max(.3,p.y+.4),p.z);S.add(mesh);
+  const a=Math.random()*6.283,h=rnd(.8,1.5)*(keep?1.4:1);PICK.push({kind:'mat',m,mesh,amt,t:0,v:new V3(Math.cos(a)*h,3.5,Math.sin(a)*h),st:0,bn:0,sq:0,f:1+Math.random()*.15,c:0,keep:keep?1:0});}
+/* 보급병 보상: 보스 웨이브 전엔 철 상자, 그 뒤엔 황금 상자 보상의 절반 (상자는 2배라 기본량 그대로). 바닥에 떨어지고 레이드가 끝나도 코어로 안 빨려 감 */
+function supplyDrop(e){const k=G.wave>=D.BOSS_W?2:1,got=lootOf(k,e.p.x,e.p.z,0);for(const m in got){let a=got[m];while(a>0){const s=Math.min(3,a);dropOne(e.p,m,s,1);a-=s;}}UI().banner('보급병 처치! 떨어진 재료를 직접 주워요','#7fe0a0');}
 // 떨어진 상자: 400ms 뒤로-감속으로 커지고 1.6초 숨쉬기, 가까이 가면 상자 박자(C2)로 뚜껑이 열린 뒤 보상 창
 function mkChest(p,t){const mdl=VX.prop('chest',t);mdl.root.position.copy(p).setY(0);mdl.root.rotation.y=Math.random()*6.28;mdl.root.scale.setScalar(.01);S.add(mdl.root);return {kind:'chest',t,mdl,mesh:mdl.root,amt:t,age:0,op:-1};}
 /* ---------- 보급 상자: 준비 시간마다 성 밖에 다시 생김. 멀수록 좋은 보상 · 센 경비 · 여는 데 오래 걸림 (하이리스크 하이리턴) ---------- */
-const NESTS=[],NT=[{n:'나무 보급 상자',t:2,r:[18,23],guards:1,need:2,col:'#d8a868',cnt:2},{n:'철 보급 상자',t:4,r:[25,30],guards:2,need:3,col:'#8fd8ff',cnt:1},{n:'황금 보급 상자',t:5,r:[31,36],guards:3,need:4,col:'#ffd23a',cnt:1}];
+const NESTS=[],NT=[{n:'나무 보급 상자',t:2,r:[36,46],guards:['warden','warden'],need:2,col:'#d8a868',cnt:2},{n:'철 보급 상자',t:4,r:[50,60],guards:['warden','warden','wardenH'],need:3,col:'#8fd8ff',cnt:1},{n:'황금 보급 상자',t:5,r:[62,72],guards:['wardenH','warden','warden','warden','wardenH'],need:4,col:'#ffd23a',cnt:1}];// 거리 2배 (기존 18~36m)
 let chan=null;
 function spawnNests(){for(let k=0;k<3;k++){const have=NESTS.filter(n=>!n.done&&n.k===k).length;for(let i=have;i<NT[k].cnt;i++)mkNest(k);}}
 function mkNest(k){const T=NT[k];let x=0,z=T.r[0];for(let tries=0;tries<30;tries++){const a=Math.random()*Math.PI*2,r=rnd(T.r[0],T.r[1]);x=Math.sin(a)*r;z=Math.cos(a)*r;if(!NESTS.some(n=>!n.done&&Math.hypot(n.x-x,n.z-z)<9)&&!blockedAt(x,z))break;}
   const mdl=VX.prop('chest',T.t);mdl.root.position.set(x,0,z);mdl.root.rotation.y=Math.atan2(-x,-z);mdl.root.scale.setScalar(1.3+k*.3);S.add(mdl.root);
   const beam=new THREE.Mesh(new THREE.CylinderGeometry(.16,.4,12,6,1,true),new THREE.MeshBasicMaterial({color:T.col,transparent:true,opacity:.2,depthWrite:false}));beam.position.set(x,6,z);S.add(beam);
   const n={k,x,z,mdl,beam,done:false,guards:[],born:G.time};
-  const pool=(G.plan&&G.plan.list.length?G.plan.list.map(q=>q.type):['adv']).filter(t=>{const d=D.EN[t];return !d.boss&&!d.siege&&!d.tunnel&&!d.range&&!d.back;});
-  for(let i=0;i<T.guards;i++){const t=pool.length?pool[(Math.random()*pool.length)|0]:'adv',e=spawnEnemy(t,0,k===2&&i===0),a=i/T.guards*Math.PI*2;e.p.set(x+Math.cos(a)*1.9,0,z+Math.sin(a)*1.9);e.hp*=1+k*.4;e.max=e.hp;e.guard={x:e.p.x,z:e.p.z,n};e.yaw=Math.random()*6.28;e.spawnT=0;n.guards.push(e);}
+  const GN=T.guards.length;// 상자 전용 경비 (보급창 경비병·중갑병), 황금 상자 첫 경비는 정예
+  for(let i=0;i<GN;i++){const t=T.guards[i],e=spawnEnemy(t,0,k===2&&i===0),a=i/GN*Math.PI*2;e.p.set(x+Math.cos(a)*1.9,0,z+Math.sin(a)*1.9);e.max=e.hp;e.guard={x:e.p.x,z:e.p.z,n};/* 전용 경비는 기본 체력이 높아 등급 배율 뺌 */e.yaw=Math.random()*6.28;e.spawnT=0;n.guards.push(e);}
   NESTS.push(n);}
+const SUPB_G=new THREE.CylinderGeometry(.1,.3,10,6,1,true),SUPB_M=new THREE.MeshBasicMaterial({color:'#7fe0a0',transparent:true,opacity:.25,depthWrite:false});
+function runE(e,dt){const def=e.def;if(e.runT==null){e.runT=0;e.runDir=Math.random()<.5?1:-1;e.beam=new THREE.Mesh(SUPB_G,SUPB_M);S.add(e.beam);UI().banner('보급병 출현! 잡으면 재료를 떨궈요 ('+def.life+'초 뒤 도망)','#7fe0a0');}
+  e.runT+=dt;const r=Math.hypot(e.p.x,e.p.z)||1,ux=e.p.x/r,uz=e.p.z/r,dx=e.p.x-pl.p.x,dz=e.p.z-pl.p.z,pd=Math.hypot(dx,dz)||1,esc=e.runT>def.life,scared=!esc&&pd<12;
+  let vx,vz;if(esc){vx=ux;vz=uz;}else{vx=-uz*e.runDir+(42-r)*.12*ux;vz=ux*e.runDir+(42-r)*.12*uz;if(scared){vx+=dx/pd*1.3;vz+=dz/pd*1.3;}}
+  const L=Math.hypot(vx,vz)||1,sp=def.spd*(scared||esc?1.5:1)*(e.slowT>0?1-(e.slowK||0):1)*(e.rootT>0?0:1);e.p.x+=vx/L*sp*dt;e.p.z+=vz/L*sp*dt;
+  {const rr=Math.hypot(e.p.x,e.p.z);if(!esc&&rr>58){e.p.x*=58/rr;e.p.z*=58/rr;}}
+  e.yaw=Math.atan2(vx,vz);e.beam.position.set(e.p.x,e.y+5.5,e.p.z);
+  if(esc&&r>66){e.dead=true;VX.free(e.mdl);S.remove(e.beam);e.beam=null;UI().toast('보급병이 빠져나갔어요');return;}
+  animE(e,sp>0,dt);}
+function provoke(n){for(const g of n.guards){if(g.dead||!g.guard)continue;g.prov=G.time+10;if(!g.aggro){g.aggro=true;g.windT=AG.windT;g.chargeT=AG.chargeT;UI().num(g.p.clone().setY(g.y+enBox(g).h+.4),'!','rush');}}}
 function nestNear(){if(pl.p.y>1||pl.down>0)return null;for(const n of NESTS)if(!n.done&&Math.hypot(pl.p.x-n.x,pl.p.z-n.z)<3.3)return n;return null;}
 function useNest(){const n=nestNear();if(!n)return false;if(G.phase!=='raid'){UI().toast('준비 시간엔 못 열어요 — 레이드 중에만 열 수 있어요');SND.no();return true;}if(chan)return true;chan={n,t:0,need:NT[n.k].need};
   for(const e of n.guards)if(!e.dead&&e.guard&&!e.aggro&&Math.hypot(e.p.x-pl.p.x,e.p.z-pl.p.z)<16){e.aggro=true;e.windT=AG.windT;e.chargeT=AG.chargeT;}
   UI().toast(NT[n.k].n+' 여는 중 — 맞거나 멀어지면 처음부터');SND.mag();return true;}
-function openNest(n){n.done=true;n.op=0;n.y0=n.mdl.root.rotation.y;OPENING.push(n);const T=NT[n.k],got={},add=(m,a)=>{if(a>0)got[m]=(got[m]||0)+a;},ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),gun=leanCount('gun')>=leanCount('magic');
+function lootOf(k,x,z,chest){const n={k,x,z},got={},add=(m,a)=>{if(a>0)got[m]=(got[m]||0)+a;},ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)),gun=leanCount('gun')>=leanCount('magic');
   if(n.k===0){add('wood',ri(3,5));add('stone',ri(2,4));add('iron',ri(2,3));}
   else if(n.k===1){add('iron',ri(3,5));if(gun){add('steel',ri(3,5));add('copper',ri(2,3));add(Math.random()<.5?'titan':'tung',ri(1,2));}else{add('mana',ri(3,5));add('rune',ri(2,4));add('oak',ri(2,4));add('starw',ri(1,2));}}
-  else{if(G.hyb)add('alloy',ri(2,4));const ex=G.hyb?0:2;if(gun){add('titan',ri(2,3)+ex);add('tung',ri(2,3)+ex);add('du',ri(1,2));}else{add('starw',ri(3,4)+ex*2);add('rune',ri(2,3));add(Math.random()<.5?'star':'wtree',ri(1,2));}add(D.SPECIALS[(Math.random()*D.SPECIALS.length)|0],1);if(Math.random()<.35)PICK.push(mkChest(new V3(n.x,0,n.z+1.5),4));}
+  else{if(G.hyb)add('alloy',ri(2,4));const ex=G.hyb?0:2;if(gun){add('titan',ri(2,3)+ex);add('tung',ri(2,3)+ex);add('du',ri(1,2));}else{add('starw',ri(3,4)+ex*2);add('rune',ri(2,3));add(Math.random()<.5?'star':'wtree',ri(1,2));}add(D.SPECIALS[(Math.random()*D.SPECIALS.length)|0],1);if(chest&&Math.random()<.6)PICK.push(mkChest(new V3(n.x,0,n.z+1.5),4));}
+  return got;}
+function openNest(n){n.done=true;n.op=0;n.y0=n.mdl.root.rotation.y;OPENING.push(n);const T=NT[n.k],got=lootOf(n.k,n.x,n.z,1),gun=leanCount('gun')>=leanCount('magic');for(const m in got)got[m]*=2;// 보상 2배 (거리 2배 · 전용 경비)
   for(const m in got){G.inv[m]=(G.inv[m]||0)+got[m];G.meta.codex.mat[m]=1;}
-  {const ch=n.k===1?.3:n.k===2?.5:0;if(Math.random()<ch){const br=gun?'gun':'magic',lv=n.k===1?[3]:[4,5],pool=[];for(const l of lv)pool.push(...((D.DEF_DROP[br]||{})[l]||[]));if(n.k===2&&G.hyb)pool.push(...D.DEF_DROP.hybrid[5]);const nw=pool.filter(id=>!G.bpBlank.has(id+'@1'));if(nw.length){const id=nw[(Math.random()*nw.length)|0];G.bpBlank.add(id+'@1');setTimeout(()=>UI().toast('방어시설 도면 획득: '+D.BPI[id].n+' — 작업대에서 만들어요'),1200);}}}
+  {const ch=n.k===1?.5:n.k===2?.8:0;if(Math.random()<ch){const br=gun?'gun':'magic',lv=n.k===1?[3]:[4,5],pool=[];for(const l of lv)pool.push(...((D.DEF_DROP[br]||{})[l]||[]));if(n.k===2&&G.hyb)pool.push(...D.DEF_DROP.hybrid[5]);const nw=pool.filter(id=>!G.bpBlank.has(id+'@1'));if(nw.length){const id=nw[(Math.random()*nw.length)|0];G.bpBlank.add(id+'@1');setTimeout(()=>UI().toast('방어시설 도면 획득: '+D.BPI[id].n+' — 작업대에서 만들어요'),1200);}}}
   for(const e of n.guards)if(!e.dead)e.guard=null;// 경비는 남아서 성을 치러 감
   const c=new V3(n.x,1,n.z);if(window.FX&&FX.gain)for(const m in got)FX.gain(c,m,got[m]);SND.kill();// 파편·뚜껑은 stepOpen(상자 박자), 재료는 HUD로 날아감(D5)
   UI().banner(T.n+' 획득!',T.col);UI().toast(Object.entries(got).map(([m,a])=>D.MAT[m].n+' +'+a).join(' · '));}
@@ -479,11 +496,11 @@ function meleeTarget(e){// 플레이어가 가까우면 플레이어
   const dy=Math.abs(TP.p.y-e.y);if(TP.down<=0&&dy<1.4&&Math.hypot(TP.p.x-e.p.x,TP.p.z-e.p.z)<1.25)return 'pl';
   for(const g of SUMMONS)if(!g.dead&&g.p.distanceTo(e.p)<1.2)return g;return null;}
 /* 협동: TP = 이 적이 노리는 플레이어 (혼자면 늘 pl) */
-let TP=null;const hurtTP=(d,src)=>TP===pl?hurtPlayer(d,src):COOP.hurt(TP,d,src);
+let TP=null;const hurtTP=(d,src,k)=>TP===pl?hurtPlayer(d,src,k):COOP.hurt(TP,d,src,k);
 /* 근접: 예고 → 멈춤 → 타격(이때 피해) → 끝 자세 → 복귀. 단계 시간은 eanim.js 표 (refs: DS3 예고+공격 ≥340ms), 공격 간격보다 길면 줄임 */
 function meleeStart(e,w,rate){e.cd=rate;e.atkT=1e-4;e.atkW=w;e.atkHit=0;e.atkK=EA.atkK(e,rate);}
 function meleeTick(e,dt){if(!(e.atkT>0))return;e.atkT+=dt;if(!e.atkHit&&e.atkT>=EA.hitT(e)){e.atkHit=1;e.swing=.35;meleeHit(e,e.atkW);}if(e.atkT>=EA.atkEnd(e))e.atkT=0;}
-function meleeHit(e,w){const dm=e.def.dmg*(e.elite?1.5:1);if(w==='pl'){if(meleeTarget(e)==='pl')hurtTP(dm,e.p);}else if(w==='core'){G.core.hp-=dm;UI().coreHit(dm);}
+function meleeHit(e,w){const dm=e.def.dmg*(e.elite?1.5:1);if(w==='pl'){if(meleeTarget(e)==='pl')hurtTP(dm,e.p,'m');}else if(w==='core'){G.core.hp-=dm;UI().coreHit(dm);}
   else if(w&&w.p){if(!w.dead&&w.p.distanceTo(e.p)<1.6)w.hp-=dm;}else if(w&&w.block){const c=ensureCell(w.block[0],w.block[1]);if(c)hitStruct(c[0],c[1],c[2],dm*(e.def.wallX||1),'phys',e);}}
 function thinkE(e,dt){if(HFX.holdE(e,dt))return;TP=window.COOP&&COOP.on?COOP.tgt(e):pl;const def=e.def;let mv=false,want=null;e.cd-=dt;e.abil-=dt;
   if(e.burn>0){e.burn-=dt;e.hp-=e.burnD*dt;/* 불꽃·불씨는 drawStatus (§10) */if(e.hp<=0){kill(e,new V3());return;}}
@@ -497,6 +514,7 @@ function thinkE(e,dt){if(HFX.holdE(e,dt))return;TP=window.COOP&&COOP.on?COOP.tgt
   if(def.heal){e.healT=(e.healT||0)-dt;if(e.healT<=0){e.healT=1;let n=0;for(const o of EN)if(!o.dead&&o!==e&&o.p.distanceTo(e.p)<def.healR&&o.hp<o.max){o.hp=Math.min(o.max,o.hp+def.heal);EA.healFx(e,o);n++;}e.chanOn=n>0;}// 치유 틱 1초 (초당 회복량 그대로)
     if(e.chanOn&&!(e.chCD>0)&&e.st==='walk'&&e.y<.1){e.chan=(e.chan||0)+dt;if(e.chan>3){e.chan=0;e.chCD=1;}}else{e.chan=0;if(e.chCD>0)e.chCD-=dt;}}// 채널: 서서 최대 3초 → 1초 걷기
   if(e.spawnT>0||e.stunT>0||e.rageT>0||(!e.boss&&e.kb.lengthSq()>1&&e.y<.1&&e.st==='walk')){if(e.stunT>0)e.stunT-=dt;if(e.rageT>0)e.rageT-=dt;e.atkT=0;animE(e,false,dt);return;}// 등장 · 스태거 · 분노 포효 · 넉백 미끄럼 중엔 행동 못 함 (공격 끊김)
+  if(def.runner){runE(e,dt);return;}
   meleeTick(e,dt);if(e.placeT<1.15){e.placeT+=dt;animE(e,false,dt);return;}// 사다리 세우는 동안 제자리 (밀어 올리기)
   if(e.chan>0&&!(e.atkT>0)&&!e.aggro&&!e.guard){animE(e,false,dt);return;}// 치유 채널: 서서 시전 (이동하면 끊김 — WoW 채널링)
   if(e.st==='tunnel'){// 땅굴: 파고들기 0.7초 → 땅속(흙더미만 보임, 못 맞힘) → 솟아오르기 0.6초(끝날 때까지 무적) — 모양은 eanim.js
@@ -517,7 +535,7 @@ function thinkE(e,dt){if(HFX.holdE(e,dt))return;TP=window.COOP&&COOP.on?COOP.tgt
   // 보스 기술
   if(e.boss){bossAbil(e,dt);if(e.cast&&(e.cast.k==='slam'||e.cast.t<e.cast.hit)){animE(e,false,dt);return;}}// 내려찍기 · 돌진 예고 중엔 제자리
   if(!def.range&&!def.siege&&e.y<.1){const pd=Math.hypot(TP.p.x-e.p.x,TP.p.z-e.p.z),out=TP.out&&TP.down<=0&&G.phase==='raid';
-    if(e.aggro&&(!out||pd>AG.lose))e.aggro=false;
+    if(e.aggro&&(!out||pd>AG.lose)&&!(e.prov>G.time))e.aggro=false;/* 맞은 경비는 10초 동안 끝까지 쫓아옴 */
     if(!e.aggro&&out&&pd<AG.see&&EN.reduce((n,o)=>n+(o.aggro&&!o.dead?1:0),0)<AG.max&&seeP(e)){e.aggro=true;e.windT=AG.windT;e.chargeT=AG.chargeT;UI().num(e.p.clone().setY(e.y+enBox(e).h+.4),'!','rush');tn(150,.28,.16,'sawtooth');tn(95,.4,.12,'square');}
     if(e.aggro){const dx=TP.p.x-e.p.x,dz=TP.p.z-e.p.z,d=Math.hypot(dx,dz);e.yaw=Math.atan2(dx,dz);
       if(e.windT>0)e.windT-=dt;else{e.chargeT-=dt;if(e.chargeT>0){e.ph+=dt*9;if(Math.random()<dt*40){W.debris(new V3(e.p.x+rnd(-.2,.2),.06,e.p.z+rnd(-.2,.2)),new V3(rnd(-.9,.9)-dx/d*1.5,rnd(.6,1.6),rnd(-.9,.9)-dz/d*1.5),.09,[.6,.5,.38],.5);if(Math.random()<.45)W.debris(new V3(e.p.x,e.y+rnd(.6,1.5),e.p.z),new V3(-dx/d*2,rnd(.1,.5),-dz/d*2),.05,[1,.25,.1],.3,-1,1);}}}
@@ -564,7 +582,7 @@ function bossAbil(e,dt){if(e.cast){const c=e.cast;c.t+=dt;if(!c.done&&c.t>=c.hit
       UI().banner('성기사단장 돌진!','#ff5470');e.cast={k:'charge',t:0,hit:.6,end:1.6,fn:()=>{const dir=W.navStep(e.p).dir;e.kb.addScaledVector(dir,9);for(let k=0;k<8;k++)setTimeout(()=>{if(e.dead)return;const [cx,,cz]=W.toCell(e.p.clone().addScaledVector(dir,1));for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(let y=0;y<3;y++)if(W.inC(cx+dx,y,cz+dz))hitStruct(cx+dx,y,cz+dz,60,'phys',e);},k*120);}};}
     else{e.abil=e.phase2?6:10;// 방패 충격파: 들기 0.7 → 멈춤 0.5(바닥 고리) → 내려찍기 0.12 → 발동(1.32초) → 박힘 0.9 → 복귀 0.5
       e.cast={k:'slam',t:0,hit:1.32,end:2.72,fn:()=>{const c=e.p.clone().setY(.4);burst(c,ECOL.holy,40,7,.12,.7,0);EA.shock(e,6);HFX.boom(c,6);
-      if(pl.p.distanceTo(e.p)<6){hurtPlayer(25,e.p);const k=pl.p.clone().sub(e.p).setY(0).normalize();pl.vel.addScaledVector(k,8);pl.vy=4;}if(window.COOP&&COOP.on)for(const r of COOP.rem)if(!r.down&&r.p.distanceTo(e.p)<6)COOP.hurt(r,25,e.p);
+      if(pl.p.distanceTo(e.p)<6){hurtPlayer(25,e.p,'m');const k=pl.p.clone().sub(e.p).setY(0).normalize();pl.vel.addScaledVector(k,8);pl.vy=4;}if(window.COOP&&COOP.on)for(const r of COOP.rem)if(!r.down&&r.p.distanceTo(e.p)<6)COOP.hurt(r,25,e.p,'m');
       const [cx,,cz]=W.toCell(e.p);for(let dx=-6;dx<=6;dx++)for(let dz=-6;dz<=6;dz++)if(dx*dx+dz*dz<=36)for(let y=0;y<3;y++)if(W.inC(cx+dx,y,cz+dz)&&W.CMAT[W.ci(cx+dx,y,cz+dz)])hitStruct(cx+dx,y,cz+dz,80,'exp',e);}};}}
   else if(e.type==='warrior'){e.abil=e.phase2?5:7;e.cast={k:'charge',t:0,hit:.45,end:1.4,fn:()=>{const dir=W.navStep(e.p).dir;e.kb.addScaledVector(dir,8);for(let k=0;k<6;k++)setTimeout(()=>{if(e.dead)return;const [cx,,cz]=W.toCell(e.p.clone().addScaledVector(dir,1));
       burst(e.p.clone().setY(1),ECOL.fire,10,3,.1,.5,-1);for(let dx=-1;dx<=1;dx++)for(let dz=-1;dz<=1;dz++)for(let y=0;y<3;y++)if(W.inC(cx+dx,y,cz+dz))hitStruct(cx+dx,y,cz+dz,50,'fire',e);},k*130);}};}
@@ -647,7 +665,7 @@ function hitscan(o,d,mz,dmg,crit,w,tracer){const R=w.rng?Math.max(90,w.rng*2):90
   const pairs=w.pairs||[],kbK=.6*(w.mz.kb?1.6:1)*(pairs.includes('storm')?1.5:1);
   for(let k=0;k<hits.length&&k<=pierce;k++){const h=hits[k],hp=o.clone().addScaledVector(d,h.t);const hk=w.px&&w.px.noHead?1:(w.px&&w.px.headK)||1.5;let dd=pxDmg(w,h.e,dmg*(h.head?hk:1)*rangeK(w,h.t),{first:k===0,idx:k,t:h.t}),cr=crit;
     if(!cr&&pairs.includes('hunter')&&h.e.markU>G.time&&Math.random()<.15){cr=true;dd*=w.crit||2;}if(w.sg&&w.sg.mark)h.e.markU=G.time+w.sg.mark;
-    dmgEnemy(h.e,dd,{type:ty,dir:d,crit:cr||h.head,kb:d.clone().multiplyScalar(kbK),ignFront:w.am.ignFront,mine:1,hs:HFX.cls(w),at:hp});
+    dmgEnemy(h.e,dd,{type:ty,dir:d,crit:cr||h.head,kb:d.clone().multiplyScalar((h.head||w.mz.kb||pairs.includes('storm'))?kbK:.15),/* 기본 넉백: 머리 0.6, 몸 0.15 (장비 넉백은 몸도 그대로) */ignFront:w.am.ignFront,mine:1,hs:HFX.cls(w),at:hp});
     applyAmmo(h.e,dd,w,hp);pxHit(w,h.e,{t:h.t});pxKill(w,h.e);if(tracer||k===0){impact(hp,w.am.elem||null,null,1);burst(hp,h.e.mdl.pr.key.startsWith('c:rift')?['#70826a','#38a59e','#53604e']:['#b8b0a0','#7a7468'],h.e.dead?8:4,2.4,.045,.35);}endT=h.t;
     if(G.evos.thunder&&pl.shots%5===0)chainFrom(h.e,dd*.6,2+card('chain'));}
   for(const l of LADDERS)if(!l.dead&&!l.tower&&l.p){const t=rayBox(o,d,l.p.clone().add(new V3(-.35,0,-.35)),l.p.clone().add(new V3(.35,l.top*CS,.35)),endT);if(t>=0){hurtLadder(l,dmg);endT=t;}}
@@ -710,7 +728,7 @@ function updZones(dt){for(let i=ZONES.length;i--;){const z=ZONES[i];z.t+=dt;// �
     if(z.kind==='fire'){for(const e of EN)if(!e.dead&&e.p.distanceTo(z.p)<z.r){e.burn=1;e.burnD=Math.max(e.burnD,15);}}
     else if(z.kind==='field'){if(z.t>=.55){z.acc=(z.acc||0)+dt;if(z.acc>=.25){z.acc-=.25;for(const e of EN)if(!e.dead&&e.st!=='tunnel'&&Math.hypot(e.p.x-z.p.x,e.p.z-z.p.z)<z.r){e.slowT=Math.max(e.slowT,.5);e.slowK=Math.max(e.slowK||0,z.slow+(z.w.slowK||0));if(z.w.px&&z.w.px.vuln)e.vulnT=G.time+.6;dmgEnemy(e,z.dps*.25,{type:z.elem||'magic'});if(z.w.px)pxKill(z.w,e);}}}}// 둔화 0.25초마다 갱신 · 나가도 1초 유지 (Lux E·Lissandra R)
     else if(z.kind==='ice'){}/* 얼음 장판은 그림만 (둔화 없음, 원래 규칙) */// 빙결 궁 여운: 둔화 30% 얼음 장판 3초
-    else{if(pl.p.distanceTo(z.p)<z.r)pl.hp=Math.min(pl.max,pl.hp+5*dt);z.acc=(z.acc||0)+dt;if(z.acc>.5){z.acc=0;const [cx,cy,cz]=W.toCell(z.p);for(let y=Math.max(0,cy-3);y<cy+5;y++)for(let zz=cz-6;zz<=cz+6;zz++)for(let x=cx-6;x<=cx+6;x++)if(W.inC(x,y,zz)){const i=W.ci(x,y,zz);if(W.CMAT[i]&&W.CHP[i]<W.CMAX[i])W.CHP[i]=Math.min(W.CMAX[i],W.CHP[i]+5);}}}
+    else{if(!pl.out&&pl.p.distanceTo(z.p)<z.r)pl.hp=Math.min(pl.max,pl.hp+5*dt);z.acc=(z.acc||0)+dt;if(z.acc>.5){z.acc=0;const [cx,cy,cz]=W.toCell(z.p);for(let y=Math.max(0,cy-3);y<cy+5;y++)for(let zz=cz-6;zz<=cz+6;zz++)for(let x=cx-6;x<=cx+6;x++)if(W.inC(x,y,zz)){const i=W.ci(x,y,zz);if(W.CMAT[i]&&W.CHP[i]<W.CMAX[i])W.CHP[i]=Math.min(W.CMAX[i],W.CHP[i]+5);}}}
     if(z.t>z.life){if(z.m){S.remove(z.m);z.m.material.dispose();}ZONES.splice(i,1);}}}
 /* ---------- 포탑 · 소환수 ---------- */
 const TUR=new Map();let sidN=1;const SUMMONS=[];
@@ -841,7 +859,7 @@ function planWave(w){const order=['swarm','swarm','order','range','siege','swarm
   const counts={};list.forEach(x=>counts[x.type]=(counts[x.type]||0)+1);return {w,theme,themeN:D.THEMES[theme].n,dirs,list,counts,elites};}
 let spawnQ=[],raidT=0;
 function beginBuild(){G.phase='build';G.timer=G.wave===1?90:45;G.plan=planWave(G.wave);spawnNests();UI().phase();UI().save();}
-function beginRaid(){if(G.phase!=='build')return;G.phase='raid';raidT=0;ambT=14+Math.random()*8;ambN=0;G.amb=null;spawnQ=G.plan.list.slice();UI().phase();UI().banner(G.wave+'웨이브 — '+G.plan.themeN,'#ffc040');if(Bench.isOpen())Bench.close();BUILD.on=false;UI().refreshBuild();}
+function beginRaid(){if(G.phase!=='build')return;G.phase='raid';raidT=0;ambT=14+Math.random()*8;ambN=0;G.amb=null;spawnQ=G.plan.list.slice();{const n=1+(D.waveP(G.wave)>=8?1:0);for(let i=0;i<n;i++)spawnQ.push({type:'supply',t:6+i*14+Math.random()*8,dir:(Math.random()*9)|0});spawnQ.sort((a,b)=>a.t-b.t);}UI().phase();UI().banner(G.wave+'웨이브 — '+G.plan.themeN,'#ffc040');if(Bench.isOpen())Bench.close();BUILD.on=false;UI().refreshBuild();}
 function ambush(){const pool=G.plan.list.map(x=>x.type).filter(t=>!D.EN[t].boss&&!D.EN[t].siege&&!D.EN[t].tunnel&&!D.EN[t].back),k=Math.min(5,2+Math.floor(D.waveP(G.wave)/5)),a=Math.random()*Math.PI*2,R=35;
   for(let i=0;i<k;i++){const t=pool.length?pool[(Math.random()*pool.length)|0]:'adv',e=spawnEnemy(t,0,false),aa=a+rnd(-.12,.12),rr=R+rnd(0,3);e.p.set(Math.sin(aa)*rr,0,Math.cos(aa)*rr);e.yaw=Math.atan2(-e.p.x,-e.p.z);e.amb=1;}
   const deg=((Math.atan2(Math.sin(a),-Math.cos(a))*180/Math.PI)+360)%360,nm=['북','북동','동','남동','남','남서','서','북서'][Math.round(deg/45)%8];
@@ -851,7 +869,7 @@ function updRaid(dt){raidT+=dt;while(spawnQ.length&&spawnQ[0].t<=raidT){const q=
   ambT-=dt;if(ambT<=0&&ambN<Math.min(4,1+Math.floor(D.waveP(G.wave)/4))&&(spawnQ.length||EN.filter(e=>!e.dead).length>2)){ambT=20+Math.random()*14;ambN++;ambush();}
   if(!spawnQ.length&&!EN.some(e=>!e.dead&&!e.guard))endRaid();}
 function endRaid(){chan=null;G.phase='settle';G.timer=1.6;UI().phase();// 바닥 재료가 코어로 빨려 들어감
-  for(const p of PICK)p.fly=true;const qw=D.waveP(G.wave),inc={wood:Math.round(6+qw),stone:4+Math.floor(qw/2),iron:2+Math.floor(qw/3)};for(const k in inc)G.inv[k]=(G.inv[k]||0)+inc[k];UI().toast(`정산: 나무 +${inc.wood} · 돌 +${inc.stone} · 철 +${inc.iron}`);
+  for(const p of PICK)if(!p.keep)p.fly=true;const qw=D.waveP(G.wave),inc={wood:Math.round(6+qw),stone:4+Math.floor(qw/2),iron:2+Math.floor(qw/3)};for(const k in inc)G.inv[k]=(G.inv[k]||0)+inc[k];UI().toast(`정산: 나무 +${inc.wood} · 돌 +${inc.stone} · 철 +${inc.iron}`);
   for(const l of LADDERS){if(l.mdl&&!l.dead)VX.free(l.mdl);}LADDERS.length=0;}
 function updPicks(dt){let k=0;colT-=dt;const pp=pl.p;
   for(let i=PICK.length;i--;){const p=PICK[i],o=p.mesh;
@@ -897,7 +915,7 @@ function starterFort(){if(window.FORT)return FORT.build(...FORT.start());DOOR.op
   if(window.ENV){ENV.clearTorches();for(const [tx,tz] of T)ENV.addTorch(tx===a?tx+1:tx,H+3,tz===a?tz+1:tz);ENV.addTorch(25,H,b);ENV.addTorch(30,H,b);}
   W.recomputeSupport();}
 /* ---------- 새 판 ---------- */
-function newRun(){runSeed=(Date.now()%2147483646)+1;clearNests();for(const e of EN)if(!e.dead)VX.free(e.mdl);EN.length=0;for(const q of DYING)VX.free(q.e.mdl);DYING.length=0;for(const t of [...TUR.values()])removeTurret(t);for(const s of SUMMONS)VX.free(s.mdl);SUMMONS.length=0;
+function newRun(){runSeed=(Date.now()%2147483646)+1;clearNests();for(const e of EN){if(!e.dead)VX.free(e.mdl);if(e.beam)S.remove(e.beam);}EN.length=0;for(const q of DYING)VX.free(q.e.mdl);DYING.length=0;for(const t of [...TUR.values()])removeTurret(t);for(const s of SUMMONS)VX.free(s.mdl);SUMMONS.length=0;
   for(const p of PICK){if(p.mdl)VX.free(p.mdl);else S.remove(p.mesh);}PICK.length=0;for(let i=PR.length;i--;)killProj(i);
   const m=G.meta;Object.assign(G,{phase:'build',wave:1,lean:[],lv:1,xp:0,cards:{},evos:{},cardRerolls:1+(m.u.reroll||0),ult:null,ultG:0,weapons:[],cur:0,bpBlank:new Set([...D.START_PARTS.map(id=>id+'@1'),'wall@1','pillar@1','floor@1','stairs@1']),bpItems:D.START_ITEMS.map(x=>Object.assign({},x)),legSheets:{},hold:[],structs:[],stats:{kills:0,perfects:0,bossKills:0,chests:0},won:false});
   for(const k of D.META)if(k.bp&&m.u[k.id])G.bpBlank.add(k.bp.includes('@')?k.bp:k.bp+'@1');for(const id of D.DEF_START||[])G.bpBlank.add(id+'@1');starterParts();
